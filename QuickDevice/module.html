@@ -770,19 +770,25 @@
         }
     }
 
-    // Zurück zur Ansicht vor dem Maximieren, in jeder Visualisierung: über die Browser-Historie, aber nur, wenn das
-    // Maximieren dort einen Eintrag angelegt hat (sonst würde history.back() die Visualisierung verlassen). Sonst zur
-    // optionalen Ersatz-Kategorie.
-    function returnFromMaximized(before) {
-        const now = currentHistoryLength();
-        if (typeof before === "number" && typeof now === "number" && now > before) {
-            try {
-                window.history.back();
-                return;
-            } catch (error) {
-                // weiter mit der Ersatz-Kategorie
+    // Escape an die umgebende Seite der Visualisierung (nur bei gleichem Ursprung erreichbar). Nicht dokumentiert:
+    // Versuch, die maximierte Ansicht wie mit der Tastatur zu schließen; ohne Wirkung passiert nichts.
+    function sendEscapeToParent() {
+        try {
+            if (window.parent === window) {
+                return false;
             }
+            const options = { key: "Escape", code: "Escape", keyCode: 27, which: 27, bubbles: true, cancelable: true };
+            const doc = window.parent.document;
+            const target = doc.activeElement && doc.activeElement !== doc.body ? doc.activeElement : doc.body || doc;
+            target.dispatchEvent(new window.parent.KeyboardEvent("keydown", options));
+            target.dispatchEvent(new window.parent.KeyboardEvent("keyup", options));
+            return true;
+        } catch (error) {
+            return false;
         }
+    }
+
+    function jumpToFallbackCategory() {
         const category = Number(state.category);
         if (typeof openObject === "function" && Number.isInteger(category) && category > 0) {
             try {
@@ -791,6 +797,30 @@
                 // Ohne Rücksprung bleibt die maximierte Ansicht offen.
             }
         }
+    }
+
+    // Zurück zur Ansicht vor dem Maximieren: über die Browser-Historie, wenn das Maximieren dort einen Eintrag angelegt
+    // hat (sonst würde history.back() die Visualisierung verlassen); sonst per Escape an die Visualisierung. Ist die
+    // maximierte Kachel danach noch sichtbar, zur optionalen Ersatz-Kategorie.
+    function returnFromMaximized(before) {
+        const now = currentHistoryLength();
+        if (typeof before === "number" && typeof now === "number" && now > before) {
+            try {
+                window.history.back();
+                return;
+            } catch (error) {
+                // weiter mit Escape
+            }
+        }
+        const sent = sendEscapeToParent();
+        diagnose("Escape gesendet", { sent });
+        window.setTimeout(() => {
+            const visible = document.visibilityState !== "hidden" && grid.clientWidth > 0 && grid.clientHeight > 0;
+            diagnose("500 ms nach Escape", { visible });
+            if (visible) {
+                jumpToFallbackCategory();
+            }
+        }, 500);
     }
 
     // Neu geöffnete (maximierte) Kachel: Menü des angeforderten Geräts öffnen.
