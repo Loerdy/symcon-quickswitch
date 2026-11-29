@@ -156,6 +156,11 @@ class QuickDevice extends IPSModule
                 $this->setSetting((string) $Value);
                 break;
 
+            case 'Diagnose':
+                // VORÜBERGEHEND: Diagnose des Rücksprungs aus der maximierten Kachel; nur Debug-Ausgabe.
+                $this->SendDebug('Diagnose', substr((string) $Value, 0, 1000), 0);
+                break;
+
             default:
                 throw new Exception(sprintf($this->Translate('Unknown action: %s'), $Ident));
         }

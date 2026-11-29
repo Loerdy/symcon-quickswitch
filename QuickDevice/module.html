@@ -707,9 +707,13 @@
             handoffToken = token;
         }
         try {
+            diagnose("vor openObject");
             openObject(instance);
             maximizedByMenu = true;
             historyBefore = history;
+            diagnose("nach openObject");
+            window.setTimeout(() => diagnose("500 ms nach openObject"), 500);
+            window.setTimeout(() => diagnose("2 s nach openObject"), 2000);
         } catch (error) {
             handoffToken = null;
             writeHandoff(null);
@@ -717,6 +721,42 @@
     }
 
     let handoffToken = null;
+
+    // VORÜBERGEHEND: Diagnose des Rücksprungs aus der maximierten Kachel. Meldet nur Zahlen und Ja/Nein-Werte an die
+    // Debug-Ausgabe der Instanz, keine Adressen oder Inhalte.
+    const DIAGNOSE_ID = Math.random().toString(36).slice(2, 7);
+    function diagnose(step, extra) {
+        let parentAccess = false;
+        try {
+            parentAccess = window.parent !== window && window.parent.document !== null;
+        } catch (error) {
+            parentAccess = false;
+        }
+        let protocol = "";
+        try {
+            protocol = window.location.protocol;
+        } catch (error) {
+            protocol = "?";
+        }
+        const info = Object.assign({
+            step,
+            doc: DIAGNOSE_ID,
+            history: currentHistoryLength(),
+            framed: window.top !== window,
+            parentAccess,
+            protocol,
+            hash: (() => { try { return window.location.hash !== ""; } catch (error) { return null; } })(),
+            size: grid.clientWidth + "x" + grid.clientHeight,
+            menu: !overlay.hidden,
+            maximizedByMenu,
+            historyBefore
+        }, extra || {});
+        try {
+            requestAction("Diagnose", JSON.stringify(info));
+        } catch (error) {
+            // Diagnose darf die Kachel nicht stören.
+        }
+    }
     // Menü wurde in einer von der Kachel selbst maximierten Ansicht geöffnet.
     let maximizedByMenu = false;
     // Länge der Browser-Historie vor dem Maximieren
@@ -767,6 +807,7 @@
         showMenu(item.entry);
         maximizedByMenu = true;
         historyBefore = typeof data.history === "number" ? data.history : null;
+        diagnose("Menü in neuem Dokument übernommen", { handoffHistory: data.history });
     }
 
     window.addEventListener("storage", (event) => {
@@ -775,6 +816,7 @@
         }
         const data = readHandoff();
         if (data && data.token === handoffToken && data.taken === true) {
+            diagnose("Übernahme durch anderes Dokument gemeldet");
             handoffToken = null;
             writeHandoff(null);
             closeOverlay();
@@ -834,6 +876,7 @@
     function dismissOverlay() {
         const returnToTile = maximizedByMenu;
         const before = historyBefore;
+        diagnose("Menü geschlossen", { returnToTile, category: Number(state.category) });
         closeOverlay();
         if (returnToTile) {
             returnFromMaximized(before);
@@ -1326,5 +1369,6 @@
 
     new ResizeObserver(layoutGrid).observe(grid);
     handleMessage(__QUICKDEVICE_INITIAL_STATE__);
+    diagnose("Kachel geladen", { handoffPending: readHandoff() !== null, openObject: typeof openObject });
     takeHandoff();
 </script>
