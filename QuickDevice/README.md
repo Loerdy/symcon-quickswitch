@@ -79,7 +79,7 @@ Das Modul legt keine Statusvariablen und keine Profile an. Status-, Erreichbarke
 
 ### 6. Visualisierung
 
-Die Instanz wird in der Kachel-Visualisierung als eigene Kachel (HTML-SDK) dargestellt. Farben, Schrift und hell/dunkel richten sich nach dem gewählten Design der Visualisierung. Normalzustand ist grau, aktive Meldungen sind rot. Die Kachel unterstützt das Vollbild der Kachel-Visualisierung (Visualisierungstyp „HTML-SDK mit Vollbild“, seit 9.1); dort steht dem Pfeil-Menü mit den Einstellungen der ganze Bildschirm zur Verfügung.
+Die Instanz wird in der Kachel-Visualisierung als eigene Kachel (HTML-SDK) dargestellt. Farben, Schrift und hell/dunkel richten sich nach dem gewählten Design der Visualisierung. Normalzustand ist grau, aktive Meldungen sind rot. Die Kachel unterstützt das Vollbild der Kachel-Visualisierung (Visualisierungstyp „HTML-SDK mit Vollbild“, seit 9.1); dort steht dem Pfeil-Menü mit den Einstellungen der ganze Bildschirm zur Verfügung. In kleinen Kacheln öffnet der Pfeil die Kachel zusätzlich maximiert (`openObject`, ab Symcon 8.2; die Instanz muss von der Startkategorie der Visualisierung aus erreichbar sein) und zeigt das Menü dort an.
 
 ### 7. PHP-Befehlsreferenz
 

@@ -637,6 +637,8 @@ class QuickDevice extends IPSModule
 
         return [
             'type'       => 'full',
+            // Für openObject(): Die Kachel öffnet sich damit selbst maximiert, wenn das Menü in ihr zu eng wäre.
+            'instance'   => $this->InstanceID,
             'showStatus' => $this->ReadPropertyBoolean('ShowStatus'),
             'entries'    => $tiles
         ];
