@@ -642,7 +642,7 @@
         if (entry.confirm === true) {
             showConfirmation(entry, command);
         } else {
-            closeOverlay();
+            dismissOverlay();
             sendCommand(entry, command);
         }
     }
@@ -707,6 +707,7 @@
         }
         try {
             openObject(instance);
+            maximizedByMenu = true;
         } catch (error) {
             handoffToken = null;
             writeHandoff(null);
@@ -714,6 +715,8 @@
     }
 
     let handoffToken = null;
+    // Menü wurde in einer von der Kachel selbst maximierten Ansicht geöffnet.
+    let maximizedByMenu = false;
 
     // Neu geöffnete (maximierte) Kachel: Menü des angeforderten Geräts öffnen.
     function takeHandoff() {
@@ -727,6 +730,7 @@
         }
         writeHandoff(Object.assign({}, data, { taken: true }));
         showMenu(item.entry);
+        maximizedByMenu = true;
     }
 
     window.addEventListener("storage", (event) => {
@@ -773,7 +777,7 @@
     function closeButton(caption) {
         const button = pillButton(caption, "", "");
         button.classList.add("close");
-        button.addEventListener("click", closeOverlay);
+        button.addEventListener("click", dismissOverlay);
         return button;
     }
 
@@ -789,7 +793,25 @@
         grid.dataset.dimmed = "true";
     }
 
+    // Vom Nutzer geschlossen (Schließen, Abbrechen, daneben tippen, Escape, Befehl gesendet): Hat die Kachel sich für
+    // das Menü selbst maximiert, springt sie zurück zur Kategorie der Instanz und damit zur normalen Ansicht.
+    function dismissOverlay() {
+        const returnToTile = maximizedByMenu;
+        closeOverlay();
+        if (returnToTile && typeof openObject === "function") {
+            const category = Number(state.category);
+            if (Number.isInteger(category) && category >= 0) {
+                try {
+                    openObject(category);
+                } catch (error) {
+                    // Ohne Rücksprung bleibt die maximierte Ansicht offen.
+                }
+            }
+        }
+    }
+
     function closeOverlay() {
+        maximizedByMenu = false;
         if (handoffToken !== null) {
             handoffToken = null;
             writeHandoff(null);
@@ -838,7 +860,7 @@
         const question = document.createElement("div");
         question.textContent = String(command.caption) + "?";
         const confirm = commandButton(entry, command, () => {
-            closeOverlay();
+            dismissOverlay();
             sendCommand(entry, command);
         });
         openOverlay(entry, "confirm", [question], [confirm, closeButton(translate("Cancel"))]);
@@ -848,13 +870,13 @@
 
     overlay.addEventListener("click", (event) => {
         if (event.target === overlay) {
-            closeOverlay();
+            dismissOverlay();
         }
     });
 
     document.addEventListener("keydown", (event) => {
         if (event.key === "Escape" && !overlay.hidden) {
-            closeOverlay();
+            dismissOverlay();
         }
     });
 

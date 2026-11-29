@@ -659,9 +659,21 @@ class QuickDevice extends IPSModule
             'type'       => 'full',
             // Für openObject(): Die Kachel öffnet sich damit selbst maximiert, wenn das Menü in ihr zu eng wäre.
             'instance'   => $this->InstanceID,
+            // Rücksprung nach dem Schließen des Menüs in der maximierten Kachel (openObject mit Kategorie)
+            'category'   => $this->parentCategory(),
             'showStatus' => $this->ReadPropertyBoolean('ShowStatus'),
             'entries'    => $tiles
         ];
+    }
+
+    // Nächste Kategorie oberhalb der Instanz; 0 = Wurzel.
+    private function parentCategory(): int
+    {
+        $id = IPS_GetParent($this->InstanceID);
+        while ($id > 0 && !IPS_CategoryExists($id)) {
+            $id = IPS_GetParent($id);
+        }
+        return max(0, $id);
     }
 
     private function buildStates(): array

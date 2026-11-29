@@ -56,6 +56,18 @@ class QuickDeviceTest extends TestCase
         $this->assertSame(INSTANCE_VISUALIZATION_TYPE_HTML_FULLSCREEN, IPS_GetInstance($this->instanceID($module))['InstanceVisualizationType']);
     }
 
+    public function testTileKnowsInstanceAndCategoryForTheMaximizedMenu(): void
+    {
+        $category = IPS_CreateCategory();
+        $module = $this->createQuickDevice([]);
+        IPS_SetParent($this->instanceID($module), $category);
+
+        $state = $this->call($module, 'buildFullState');
+
+        $this->assertSame($this->instanceID($module), $state['instance']);
+        $this->assertSame($category, $state['category']);
+    }
+
     public function testIntegerButtonWithSingleOptionIsValid(): void
     {
         $make = $this->createMake();
