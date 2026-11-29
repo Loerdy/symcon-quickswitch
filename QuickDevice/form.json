@@ -254,7 +254,7 @@
         {
             "code": 201,
             "icon": "error",
-            "caption": "At least one device is invalid (action variable missing, without action or without command, value does not match the variable type, status or reachability variable missing). See the debug output."
+            "caption": "At least one device is invalid (action variable missing, without action or without command, value does not match the variable type, reachability variable not Boolean). See the debug output."
         },
         {
             "code": 202,

@@ -187,8 +187,8 @@ class QuickDevice extends IPSModule
                 'icon'                => preg_match('/^[a-z0-9-]+$/', $icon) === 1 ? $icon : '',
                 'image'               => is_int($row['image'] ?? null) ? $row['image'] : 0,
                 'confirm'             => ($row['confirm'] ?? false) === true,
-                'statusVariableId'    => is_int($row['statusVariable'] ?? null) ? $row['statusVariable'] : 0,
-                'reachableVariableId' => is_int($row['reachableVariable'] ?? null) ? $row['reachableVariable'] : 0
+                'statusVariableId'    => $this->optionalVariable($row['statusVariable'] ?? null),
+                'reachableVariableId' => $this->optionalVariable($row['reachableVariable'] ?? null)
             ];
         }
         return $devices;
@@ -245,6 +245,13 @@ class QuickDevice extends IPSModule
         return $alerts;
     }
 
+    // Optionale Variable: Welcher Wert bei „Kein(e)“ gespeichert wird, ist nicht dokumentiert (Standardwert des
+    // Formularelements ist 1). Jede ID ohne vorhandene Variable gilt daher als nicht ausgewählt (wie bei den Bildern).
+    private function optionalVariable(mixed $value): int
+    {
+        return is_int($value) && $value > 0 && IPS_VariableExists($value) ? $value : 0;
+    }
+
     private function isBooleanVariable(int $variableId): bool
     {
         return $variableId > 0
@@ -252,17 +259,30 @@ class QuickDevice extends IPSModule
             && IPS_GetVariable($variableId)['VariableType'] === VARIABLETYPE_BOOLEAN;
     }
 
-    // Gerät mit bedienbarer Aktionsvariable, mindestens einem Befehl und vorhandenen optionalen Variablen
-    private function isValidDevice(array $device): bool
+    // Grund, aus dem ein Gerät ungültig ist; leer = gültig.
+    private function deviceProblem(array $device): string
     {
         $actionId = $device['actionVariableId'];
-        if ($actionId <= 0 || !IPS_VariableExists($actionId) || !HasAction($actionId) || $this->deviceCommands($device) === []) {
-            return false;
+        if ($actionId <= 0 || !IPS_VariableExists($actionId)) {
+            return 'Aktionsvariable ' . $actionId . ' existiert nicht';
         }
-        if ($device['statusVariableId'] > 0 && !IPS_VariableExists($device['statusVariableId'])) {
-            return false;
+        if (!HasAction($actionId)) {
+            return 'Aktionsvariable ' . $actionId . ' hat keine Aktion';
         }
-        return $device['reachableVariableId'] === 0 || $this->isBooleanVariable($device['reachableVariableId']);
+        if ($this->deviceCommands($device) === []) {
+            return $device['actionValue'] !== ''
+                ? 'Wert "' . $device['actionValue'] . '" passt nicht zum Typ der Aktionsvariable ' . $actionId
+                : 'Aktionsvariable ' . $actionId . ' hat keine Aufzählung und es ist kein Wert eingetragen';
+        }
+        if ($device['reachableVariableId'] > 0 && !$this->isBooleanVariable($device['reachableVariableId'])) {
+            return 'Erreichbarkeitsvariable ' . $device['reachableVariableId'] . ' ist nicht Boolean';
+        }
+        return '';
+    }
+
+    private function isValidDevice(array $device): bool
+    {
+        return $this->deviceProblem($device) === '';
     }
 
     // Bedienbar: gültig und, falls eine Erreichbarkeitsvariable verknüpft ist, erreichbar.
@@ -281,8 +301,9 @@ class QuickDevice extends IPSModule
             return IS_INACTIVE;
         }
         foreach ($devices as $device) {
-            if (!$this->isValidDevice($device)) {
-                $this->SendDebug('Devices', 'Ungültiges Gerät mit Aktionsvariable ' . $device['actionVariableId'], 0);
+            $problem = $this->deviceProblem($device);
+            if ($problem !== '') {
+                $this->SendDebug('Devices', 'Ungültiges Gerät: ' . $problem, 0);
                 return self::STATUS_INVALID_DEVICE;
             }
         }
@@ -403,7 +424,6 @@ class QuickDevice extends IPSModule
         if ($device['actionValue'] !== '') {
             $value = $this->parseValue($type, $device['actionValue']);
             if ($value === null) {
-                $this->SendDebug('Devices', 'Wert "' . $device['actionValue'] . '" passt nicht zum Typ der Variable ' . $variableId, 0);
                 return [];
             }
             foreach ($commands as $command) {

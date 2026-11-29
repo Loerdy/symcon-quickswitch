@@ -219,6 +219,37 @@ class QuickDeviceTest extends TestCase
         $this->assertSame([[$make, 0]], $GLOBALS['QDV_ACTIONS']);
     }
 
+    public function testOptionalVariablesWithoutSelectionAreIgnored(): void
+    {
+        $make = $this->createMake();
+        $status = $this->createVariable(VARIABLETYPE_STRING, 'Coffee', null, false);
+        $reachable = $this->createVariable(VARIABLETYPE_BOOLEAN, false, null, false);
+        // Was bei „Kein(e)“ gespeichert wird, ist nicht dokumentiert (Standardwert 1); gelöschte Variablen ebenso.
+        IPS_DeleteVariable($status);
+        IPS_DeleteVariable($reachable);
+        $module = $this->createQuickDevice([
+            $this->device($make, ['statusVariable' => 1, 'reachableVariable' => 1]),
+            $this->device($make, ['statusVariable' => $status, 'reachableVariable' => $reachable])
+        ]);
+
+        $this->assertSame(IS_ACTIVE, $this->instanceStatus($module));
+        foreach ([0, 1] as $index) {
+            $tile = $this->tile($module, $index);
+            $this->assertTrue($tile['available']);
+            $this->assertSame('', $tile['text']);
+        }
+        $this->sendRun($module, $make, 0);
+        $this->assertSame([[$make, 0]], $GLOBALS['QDV_ACTIONS']);
+    }
+
+    public function testReachabilityMustBeBoolean(): void
+    {
+        $make = $this->createMake();
+        $integer = $this->createVariable(VARIABLETYPE_INTEGER, 1, null, false);
+
+        $this->assertSame(201, $this->instanceStatus($this->createQuickDevice([$this->device($make, ['reachableVariable' => $integer])])));
+    }
+
     public function testFailingActionDoesNotThrow(): void
     {
         $make = $this->createMake();
