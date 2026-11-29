@@ -702,12 +702,14 @@
             return;
         }
         const token = String(Date.now()) + "-" + Math.random().toString(36).slice(2);
-        if (writeHandoff({ device: entry.id, time: Date.now(), token, taken: false })) {
+        const history = currentHistoryLength();
+        if (writeHandoff({ device: entry.id, time: Date.now(), token, taken: false, history })) {
             handoffToken = token;
         }
         try {
             openObject(instance);
             maximizedByMenu = true;
+            historyBefore = history;
         } catch (error) {
             handoffToken = null;
             writeHandoff(null);
@@ -717,6 +719,39 @@
     let handoffToken = null;
     // Menü wurde in einer von der Kachel selbst maximierten Ansicht geöffnet.
     let maximizedByMenu = false;
+    // Länge der Browser-Historie vor dem Maximieren
+    let historyBefore = null;
+
+    function currentHistoryLength() {
+        try {
+            return window.history.length;
+        } catch (error) {
+            return null;
+        }
+    }
+
+    // Zurück zur Ansicht vor dem Maximieren, in jeder Visualisierung: über die Browser-Historie, aber nur, wenn das
+    // Maximieren dort einen Eintrag angelegt hat (sonst würde history.back() die Visualisierung verlassen). Sonst zur
+    // optionalen Ersatz-Kategorie.
+    function returnFromMaximized(before) {
+        const now = currentHistoryLength();
+        if (typeof before === "number" && typeof now === "number" && now > before) {
+            try {
+                window.history.back();
+                return;
+            } catch (error) {
+                // weiter mit der Ersatz-Kategorie
+            }
+        }
+        const category = Number(state.category);
+        if (typeof openObject === "function" && Number.isInteger(category) && category > 0) {
+            try {
+                openObject(category);
+            } catch (error) {
+                // Ohne Rücksprung bleibt die maximierte Ansicht offen.
+            }
+        }
+    }
 
     // Neu geöffnete (maximierte) Kachel: Menü des angeforderten Geräts öffnen.
     function takeHandoff() {
@@ -731,6 +766,7 @@
         writeHandoff(Object.assign({}, data, { taken: true }));
         showMenu(item.entry);
         maximizedByMenu = true;
+        historyBefore = typeof data.history === "number" ? data.history : null;
     }
 
     window.addEventListener("storage", (event) => {
@@ -794,24 +830,19 @@
     }
 
     // Vom Nutzer geschlossen (Schließen, Abbrechen, daneben tippen, Escape, Befehl gesendet): Hat die Kachel sich für
-    // das Menü selbst maximiert, springt sie zurück zur Kategorie der Instanz und damit zur normalen Ansicht.
+    // das Menü selbst maximiert, kehrt sie zur normalen Ansicht zurück.
     function dismissOverlay() {
         const returnToTile = maximizedByMenu;
+        const before = historyBefore;
         closeOverlay();
-        if (returnToTile && typeof openObject === "function") {
-            const category = Number(state.category);
-            if (Number.isInteger(category) && category > 0) {
-                try {
-                    openObject(category);
-                } catch (error) {
-                    // Ohne Rücksprung bleibt die maximierte Ansicht offen.
-                }
-            }
+        if (returnToTile) {
+            returnFromMaximized(before);
         }
     }
 
     function closeOverlay() {
         maximizedByMenu = false;
+        historyBefore = null;
         if (handoffToken !== null) {
             handoffToken = null;
             writeHandoff(null);

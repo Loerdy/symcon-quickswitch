@@ -251,12 +251,12 @@
         {
             "type": "SelectCategory",
             "name": "ReturnCategory",
-            "caption": "Category of the tile in the visualization (return after the menu)",
+            "caption": "Fallback category for the return after the menu (optional)",
             "width": "500px"
         },
         {
             "type": "Label",
-            "caption": "In small tiles, the arrow opens the menu in the maximized tile. After closing the menu or sending a command, the visualization returns to this category, i.e. to the normal view. Select the category in which the visualization shows this tile (where its link is). Without a category, the maximized view stays open and is closed as usual."
+            "caption": "In small tiles, the arrow opens the menu in the maximized tile. After closing the menu or sending a command, the tile returns to the previous view via the browser history, in every visualization. Only if that is not possible, the visualization jumps to this fallback category (optional; the category in which a visualization shows this tile). Otherwise the maximized view stays open and is closed as usual."
         }
     ],
     "actions": [],
