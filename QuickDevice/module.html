@@ -349,6 +349,40 @@
         transform: rotate(-90deg);
     }
 
+    /* Auswahl als Liste: Haken beim aktuellen Wert */
+    .option-list {
+        display: flex;
+        flex-direction: column;
+        gap: 0.4em;
+    }
+
+    .option-list .extra-head {
+        margin-bottom: 0.1em;
+    }
+
+    .option .action-icon {
+        flex: 0 0 auto;
+        color: var(--action-color, currentColor);
+        line-height: 1;
+    }
+
+    .option-check {
+        flex: 0 0 auto;
+        width: 1.2em;
+        height: 1.2em;
+        color: var(--action-color, var(--accent-color, currentColor));
+        visibility: hidden;
+    }
+
+    .option[data-active="true"] {
+        background: color-mix(in srgb, var(--action-color, var(--accent-color, currentColor)) 22%, transparent);
+        box-shadow: inset 0 0 0 1.5px var(--action-color, var(--accent-color, currentColor));
+    }
+
+    .option[data-active="true"] .option-check {
+        visibility: visible;
+    }
+
     /* Seite einer Einstellung: größere Buttons für die Bedienung per Touch */
     .overlay[data-mode="setting"] .extra .action {
         min-height: 2.6em;
@@ -864,17 +898,91 @@
         first.focus({ preventScroll: true });
     }
 
+    function checkElement() {
+        const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        svg.setAttribute("viewBox", "0 0 24 24");
+        svg.setAttribute("aria-hidden", "true");
+        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        path.setAttribute("d", "M5 12.5l4.5 4.5L19 7.5");
+        path.setAttribute("fill", "none");
+        path.setAttribute("stroke", "currentColor");
+        path.setAttribute("stroke-width", "2.5");
+        path.setAttribute("stroke-linecap", "round");
+        path.setAttribute("stroke-linejoin", "round");
+        svg.append(path);
+        return svg;
+    }
+
+    // Auswahl (Aufzählung) als Liste im Stil der Übersicht; der aktuelle Wert ist mit einem Haken markiert.
+    function optionList(extra) {
+        const container = document.createElement("div");
+        container.className = "option-list";
+        container.setAttribute("role", "radiogroup");
+        container.setAttribute("aria-label", String(extra.label || ""));
+        const head = document.createElement("div");
+        head.className = "extra-head";
+        const label = document.createElement("span");
+        label.className = "extra-label";
+        label.textContent = String(extra.label || "");
+        const valueText = document.createElement("span");
+        valueText.className = "extra-value";
+        head.append(label, valueText);
+        container.append(head);
+        const rows = extra.control.options.map((option) => {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "summary option";
+            button.setAttribute("role", "radio");
+            if (validHex(option.color)) {
+                button.style.setProperty("--action-color", option.color);
+            }
+            if (typeof option.icon === "string" && option.icon !== "") {
+                const icon = document.createElement("span");
+                icon.className = "action-icon";
+                icon.append(iconElement(option.icon));
+                button.append(icon);
+            }
+            const caption = document.createElement("span");
+            caption.className = "extra-label";
+            caption.textContent = String(option.caption);
+            const check = checkElement();
+            check.classList.add("option-check");
+            button.append(caption, check);
+            button.addEventListener("click", () => sendSetting(extra, option.value));
+            container.append(button);
+            return { button, option };
+        });
+        const update = () => {
+            const available = extra.available === true;
+            container.dataset.available = String(available);
+            valueText.textContent = available ? String(extra.text || "") : translate("Not available");
+            rows.forEach(({ button, option }) => {
+                const active = available && sameValue(option.value, extra.value);
+                button.dataset.active = String(active);
+                button.setAttribute("aria-checked", String(active));
+                button.disabled = !available;
+            });
+        };
+        update();
+        container.updateRow = update;
+        return container;
+    }
+
     // Seite einer Einstellung über die ganze Kachel; Zurück führt zur Übersicht.
     function showSetting(entry, extra) {
-        const row = extraRow(extra);
+        const control = extra.control && typeof extra.control === "object" ? extra.control : null;
+        const row = control && control.type === "buttons" && Array.isArray(control.options) ? optionList(extra) : extraRow(extra);
         const commands = commandsOf(entry).map((command) => commandButton(entry, command, () => runCommand(entry, command)));
         const back = closeButton(translate("Back"), () => showMenu(entry));
         openOverlay(entry, "setting", [row], [...commands, back]);
         // extraRow() hat sich vor openOverlay() registriert; Registrierung nach dem Zurücksetzen wiederholen.
         extraRows.set(extra.id, [row.updateRow]);
         refreshOverlay = () => commands.forEach((button) => (button.disabled = entry.available !== true));
-        const first = overlayBody.querySelector("button:not(.color-dot), input[type='range']") || back;
+        const first = overlayBody.querySelector(".option[data-active='true']") || overlayBody.querySelector("button:not(.color-dot), input[type='range']") || back;
         first.focus({ preventScroll: true });
+        if (first !== back) {
+            first.scrollIntoView({ block: "nearest" });
+        }
     }
 
     function showConfirmation(entry, command) {
