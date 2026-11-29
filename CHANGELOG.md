@@ -6,6 +6,16 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.1.0/),
 
 ## [Unreleased]
 
+### Hinzugefügt
+
+- Modul **QuickDevice**: Kachel für Geräte, die per Befehl gestartet werden (z. B. Kaffeevollautomat, Rasenmäher, Staubsauger). Befehle aus der Aufzählung der Aktionsvariable, einem eingetragenen Wert oder true bei Boolean; auch Integer- und String-Taster wie die Buttons aus Home Assistant.
+- QuickDevice: Einstellungen im Pfeil-Menü (Bedienelemente wie bei den Zusatzvariablen von QuickSwitch) zusammen mit den Befehlen des Geräts, optionale Rückfrage.
+- QuickDevice: Meldungen (Boolean, optional umgekehrt) färben den Button rot und erscheinen unter dem Button; optionale Status- und Erreichbarkeitsvariable.
+
+### Geändert
+
+- Bedienelemente der Zusatzvariablen von QuickSwitch in den gemeinsamen Trait `libs/QuickSwitchControls.php` verschoben (unverändertes Verhalten), damit QuickDevice sie mitnutzt.
+
 ## [1.0.0] - 2026-11-20
 
 ### Hinzugefügt

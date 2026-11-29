@@ -1,0 +1,271 @@
+{
+    "elements": [
+        {
+            "type": "List",
+            "name": "Devices",
+            "caption": "Devices",
+            "rowCount": 5,
+            "add": true,
+            "delete": true,
+            "changeOrder": true,
+            "columns": [
+                {
+                    "caption": "Action variable (with action)",
+                    "name": "actionVariable",
+                    "width": "260px",
+                    "add": 0,
+                    "edit": {
+                        "type": "SelectVariable",
+                        "validVariableTypes": [
+                            0,
+                            1,
+                            2,
+                            3
+                        ],
+                        "requiredAction": 1
+                    }
+                },
+                {
+                    "caption": "Value to send (optional)",
+                    "name": "actionValue",
+                    "width": "180px",
+                    "add": "",
+                    "edit": {
+                        "type": "ValidationTextBox"
+                    }
+                },
+                {
+                    "caption": "Label (optional)",
+                    "name": "label",
+                    "width": "auto",
+                    "add": "",
+                    "edit": {
+                        "type": "ValidationTextBox"
+                    }
+                },
+                {
+                    "caption": "Show label",
+                    "name": "showLabel",
+                    "width": "130px",
+                    "add": true,
+                    "edit": {
+                        "type": "CheckBox"
+                    }
+                },
+                {
+                    "caption": "Icon",
+                    "name": "icon",
+                    "width": "160px",
+                    "add": "",
+                    "edit": {
+                        "type": "SelectIcon"
+                    }
+                },
+                {
+                    "caption": "Image (optional)",
+                    "name": "image",
+                    "width": "200px",
+                    "add": 0,
+                    "edit": {
+                        "type": "SelectMedia"
+                    }
+                },
+                {
+                    "caption": "Confirm",
+                    "name": "confirm",
+                    "width": "120px",
+                    "add": false,
+                    "edit": {
+                        "type": "CheckBox"
+                    }
+                },
+                {
+                    "caption": "Status variable (optional)",
+                    "name": "statusVariable",
+                    "width": "240px",
+                    "add": 0,
+                    "edit": {
+                        "type": "SelectVariable"
+                    }
+                },
+                {
+                    "caption": "Reachability (Boolean, optional)",
+                    "name": "reachableVariable",
+                    "width": "240px",
+                    "add": 0,
+                    "edit": {
+                        "type": "SelectVariable",
+                        "validVariableTypes": [
+                            0
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "type": "Label",
+            "caption": "Tapping the button sends a command to the action variable. Commands: if a value is entered, only this value is sent (true/false for Boolean). Otherwise the values of the enumeration presentation (or the profile associations) are used; a Boolean without enumeration sends true. With exactly one command, tapping sends it directly; with several, tapping opens a menu with all commands."
+        },
+        {
+            "type": "Label",
+            "caption": "The status variable is shown as text below the button (e.g. selected product or operating state). If the reachability variable is false, the button is greyed out and locked. Without a label, the name of the device (parent instance of the action variable) is used. Without an icon, the icon of the first command or a play icon is shown. Images must be JPEG or PNG media objects of at most 512 KB."
+        },
+        {
+            "type": "ExpansionPanel",
+            "caption": "Settings (arrow menu)",
+            "items": [
+                {
+                    "type": "List",
+                    "name": "Settings",
+                    "caption": "Settings",
+                    "rowCount": 8,
+                    "add": true,
+                    "delete": true,
+                    "changeOrder": true,
+                    "columns": [
+                        {
+                            "caption": "Device (action variable from the list above)",
+                            "name": "deviceVariable",
+                            "width": "280px",
+                            "add": 0,
+                            "edit": {
+                                "type": "SelectVariable",
+                                "validVariableTypes": [
+                                    0,
+                                    1,
+                                    2,
+                                    3
+                                ],
+                                "requiredAction": 1
+                            }
+                        },
+                        {
+                            "caption": "Setting variable (with action)",
+                            "name": "variable",
+                            "width": "280px",
+                            "add": 0,
+                            "edit": {
+                                "type": "SelectVariable",
+                                "validVariableTypes": [
+                                    0,
+                                    1,
+                                    2,
+                                    3
+                                ],
+                                "requiredAction": 1
+                            }
+                        },
+                        {
+                            "caption": "Label (optional)",
+                            "name": "label",
+                            "width": "auto",
+                            "add": "",
+                            "edit": {
+                                "type": "ValidationTextBox"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "type": "Label",
+                    "caption": "Devices with settings or alerts get a small arrow on their button. It opens a menu with the active alerts, one row per setting in the order of this list and the commands of the device. The control depends on the variable: Boolean = switch, enumeration presentation (or profile with associations, also for strings) = buttons, slider presentation (or profile with value range) = slider, color presentation (RGB) = color dots and hue slider, string without enumeration = text field. Without a label, the name of the variable is used."
+                }
+            ]
+        },
+        {
+            "type": "ExpansionPanel",
+            "caption": "Alerts",
+            "items": [
+                {
+                    "type": "List",
+                    "name": "Alerts",
+                    "caption": "Alerts",
+                    "rowCount": 8,
+                    "add": true,
+                    "delete": true,
+                    "changeOrder": true,
+                    "columns": [
+                        {
+                            "caption": "Device (action variable from the list above)",
+                            "name": "deviceVariable",
+                            "width": "280px",
+                            "add": 0,
+                            "edit": {
+                                "type": "SelectVariable",
+                                "validVariableTypes": [
+                                    0,
+                                    1,
+                                    2,
+                                    3
+                                ],
+                                "requiredAction": 1
+                            }
+                        },
+                        {
+                            "caption": "Alert variable (Boolean)",
+                            "name": "variable",
+                            "width": "280px",
+                            "add": 0,
+                            "edit": {
+                                "type": "SelectVariable",
+                                "validVariableTypes": [
+                                    0
+                                ]
+                            }
+                        },
+                        {
+                            "caption": "Label (optional)",
+                            "name": "label",
+                            "width": "auto",
+                            "add": "",
+                            "edit": {
+                                "type": "ValidationTextBox"
+                            }
+                        },
+                        {
+                            "caption": "Alert when false",
+                            "name": "invert",
+                            "width": "150px",
+                            "add": false,
+                            "edit": {
+                                "type": "CheckBox"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "type": "Label",
+                    "caption": "An alert is active when its variable is true (or false with \"Alert when false\"). Devices with an active alert are highlighted in red and show the alert below the button. Without a label, the name of the variable is used."
+                }
+            ]
+        },
+        {
+            "type": "CheckBox",
+            "name": "ShowStatus",
+            "caption": "Show status text or alert below the button"
+        }
+    ],
+    "actions": [],
+    "status": [
+        {
+            "code": 201,
+            "icon": "error",
+            "caption": "At least one device is invalid (action variable missing, without action or without command, value does not match the variable type, status or reachability variable missing). See the debug output."
+        },
+        {
+            "code": 202,
+            "icon": "error",
+            "caption": "The list of devices could not be read."
+        },
+        {
+            "code": 203,
+            "icon": "error",
+            "caption": "At least one setting is invalid (device not in the list, variable missing, without action or not supported) or the list could not be read. See the debug output."
+        },
+        {
+            "code": 204,
+            "icon": "error",
+            "caption": "At least one alert is invalid (device not in the list, variable missing or not Boolean) or the list could not be read. See the debug output."
+        }
+    ]
+}

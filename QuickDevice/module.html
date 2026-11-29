@@ -1,0 +1,1188 @@
+<script src="/icons.js"></script>
+<style>
+    /* Abstände und Schrift setzt die Visualisierung am body, deshalb body-Margins nicht überschreiben.
+       Als Flex-Element füllt body den Rest abzüglich dieser Margins. */
+    html {
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+    }
+
+    body {
+        position: relative;
+        flex: 1;
+        min-height: 0;
+        overflow: hidden;
+        color: var(--content-color, CanvasText);
+    }
+
+    * {
+        box-sizing: border-box;
+    }
+
+    .grid {
+        display: grid;
+        /* Spalten, Maße und Beschriftungshöhe setzt layoutGrid() (wie bei QuickLock). Begrenzt die Höhe die
+           Größe, werden die Schaltflächen breiter (--face-width), damit eine flache Kachel gefüllt wird. */
+        grid-template-columns: repeat(var(--columns, 1), var(--face-width, var(--size, 64px)));
+        grid-auto-rows: auto;
+        justify-content: center;
+        align-content: center;
+        gap: var(--gap, 8px);
+        width: 100%;
+        height: 100%;
+        transition: opacity 0.15s ease;
+    }
+
+    /* Bei geöffnetem Menü bzw. geöffneter Rückfrage tritt das Raster zurück. */
+    .grid[data-dimmed="true"] {
+        opacity: 0.08;
+        pointer-events: none;
+    }
+
+    .cell {
+        position: relative;
+        width: var(--face-width, var(--size, 64px));
+        min-width: 0;
+    }
+
+    /* Schaltfläche = Fläche mit Grafik, darunter Beschriftung und Statustext */
+    .device {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: var(--label-gap, 4px);
+        width: 100%;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    .device:focus-visible,
+    .more:focus-visible {
+        outline: none;
+    }
+
+    .device:focus-visible .face {
+        outline: 2px solid var(--accent-color, currentColor);
+        outline-offset: -2px;
+    }
+
+    .device:disabled {
+        cursor: default;
+        opacity: 0.4;
+    }
+
+    .face {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex: 0 0 auto;
+        width: var(--face-width, var(--size, 64px));
+        height: var(--face-height, var(--size, 64px));
+        overflow: hidden;
+        padding: calc(var(--size, 64px) * 0.1);
+        border-radius: calc(var(--size, 64px) * 0.16);
+        background: color-mix(in srgb, var(--content-color, CanvasText) 6%, transparent);
+        transition: background-color 0.15s ease, transform 0.1s ease, box-shadow 0.2s ease;
+    }
+
+    .device:hover .face {
+        background: color-mix(in srgb, var(--content-color, CanvasText) 10%, transparent);
+    }
+
+    /* Aktive Meldung: Fläche rot hinterlegt, damit es auf einen Blick auffällt. */
+    .cell[data-state="alert"] .face {
+        background: color-mix(in srgb, #E5484D 16%, transparent);
+    }
+
+    .cell[data-state="alert"] .device:hover .face {
+        background: color-mix(in srgb, #E5484D 24%, transparent);
+    }
+
+    .device:active .face,
+    .device[data-pressed="true"] .face {
+        transform: scale(0.95);
+    }
+
+    .device:disabled .face {
+        transform: none;
+    }
+
+    .cell[data-failed="true"] .face {
+        box-shadow: inset 0 0 0 2px #E5484D;
+    }
+
+    .graphic {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        height: 100%;
+        line-height: 1;
+        /* icons.js ersetzt das <i> durch ein SVG mit 1em Höhe; die Schriftgröße skaliert damit das Icon. */
+        font-size: calc(var(--size, 64px) * 0.58);
+        color: var(--state-color);
+        transition: color 0.2s ease, opacity 0.2s ease, filter 0.2s ease;
+    }
+
+    /* Normalzustand grau (wie Aus bei QuickSwitch), Meldung rot */
+    .cell[data-state="normal"] {
+        --state-color: color-mix(in srgb, var(--disabled-color, var(--content-color, CanvasText)) 45%, transparent);
+    }
+
+    .cell[data-state="alert"] {
+        --state-color: #E5484D;
+    }
+
+    .cell[data-state="unavailable"] {
+        --state-color: var(--disabled-color, currentColor);
+    }
+
+    .cell[data-state="unavailable"] .graphic {
+        opacity: 0.45;
+    }
+
+    .graphic img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        border-radius: calc(var(--size, 64px) * 0.06);
+    }
+
+    .cell[data-state="unavailable"] .graphic img {
+        filter: grayscale(1);
+    }
+
+    /* Befehl gesendet: kurze Rückmeldung, kein angenommener Gerätezustand */
+    .cell[data-sent="true"] .graphic {
+        animation: sent 1s ease-in-out 2;
+    }
+
+    @keyframes sent {
+        50% {
+            opacity: 0.3;
+        }
+    }
+
+    .label {
+        flex: 0 0 auto;
+        width: 100%;
+        height: var(--line-height, 1.2em);
+        overflow: hidden;
+        font-size: var(--label-size, 12px);
+        line-height: var(--line-height, 1.2em);
+        text-align: center;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .label + .label {
+        margin-top: calc(var(--label-gap, 4px) * -1);
+    }
+
+    .status-text {
+        opacity: 0.7;
+    }
+
+    .cell[data-state="alert"] .status-text {
+        color: #E5484D;
+        opacity: 1;
+    }
+
+    /* Pfeil für das Menü, rechts unten in der Fläche */
+    .more {
+        position: absolute;
+        top: calc(var(--face-height, var(--size, 64px)) - var(--more-size, 24px) - var(--size, 64px) * 0.05);
+        right: calc(var(--size, 64px) * 0.05);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: var(--more-size, 24px);
+        height: var(--more-size, 24px);
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        background: color-mix(in srgb, var(--content-color, CanvasText) 12%, transparent);
+        color: inherit;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    .more:hover,
+    .more:focus-visible {
+        background: color-mix(in srgb, var(--content-color, CanvasText) 22%, transparent);
+    }
+
+    .more:disabled {
+        display: none;
+    }
+
+    .more svg {
+        width: 60%;
+        height: 60%;
+    }
+
+    .empty {
+        display: grid;
+        place-items: center;
+        grid-column: 1 / -1;
+        grid-row: 1 / -1;
+        opacity: 0.6;
+        text-align: center;
+    }
+
+    /* Menü und Rückfrage liegen über dem abgedunkelten Raster */
+    .overlay {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.5em;
+        padding: 4px;
+    }
+
+    .overlay[hidden] {
+        display: none;
+    }
+
+    .overlay[data-mode="confirm"] {
+        justify-content: center;
+        text-align: center;
+    }
+
+    .overlay-title {
+        flex: 0 0 auto;
+        max-width: 100%;
+        overflow: hidden;
+        font-weight: 600;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .overlay-body {
+        display: flex;
+        flex: 1 1 auto;
+        flex-direction: column;
+        gap: 0.9em;
+        width: 100%;
+        max-width: 480px;
+        min-height: 0;
+        overflow-y: auto;
+        padding: 0.2em 0.4em;
+    }
+
+    .overlay[data-mode="confirm"] .overlay-body {
+        flex: 0 0 auto;
+        align-items: center;
+        overflow: visible;
+    }
+
+    .overlay-body:empty {
+        display: none;
+    }
+
+    .alert-line {
+        color: #E5484D;
+    }
+
+    .extra {
+        display: flex;
+        flex-direction: column;
+        gap: 0.35em;
+    }
+
+    .extra[data-available="false"] {
+        opacity: 0.4;
+        pointer-events: none;
+    }
+
+    .extra-head {
+        display: flex;
+        justify-content: space-between;
+        gap: 0.8em;
+    }
+
+    .extra-label,
+    .extra-value {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .extra-value {
+        flex: 0 0 auto;
+        max-width: 50%;
+        opacity: 0.7;
+    }
+
+    .extra input[type="text"] {
+        width: 100%;
+        min-height: 2.2em;
+        padding: 0.3em 0.7em;
+        border: 1px solid color-mix(in srgb, var(--content-color, CanvasText) 25%, transparent);
+        border-radius: 0.5em;
+        background: color-mix(in srgb, var(--content-color, CanvasText) 6%, transparent);
+        color: inherit;
+        font: inherit;
+    }
+
+    .extra input[type="text"]:focus-visible {
+        outline: 2px solid var(--accent-color, currentColor);
+        outline-offset: -1px;
+    }
+
+    /* Farbe: Kästchen in der aktuellen Farbe, Farbtupfer und Farbton-Regler */
+    .extra-swatch {
+        flex: 0 0 auto;
+        width: 1.1em;
+        height: 1.1em;
+        margin-left: auto;
+        border-radius: 0.25em;
+        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--content-color, CanvasText) 30%, transparent);
+    }
+
+    .color-dots {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5em;
+    }
+
+    .color-dot {
+        width: 2em;
+        height: 2em;
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    .color-dot[data-active="true"] {
+        box-shadow: 0 0 0 2px var(--content-color, CanvasText);
+    }
+
+    .color-dot:focus-visible {
+        outline: 2px solid var(--accent-color, currentColor);
+        outline-offset: 2px;
+    }
+
+    .extra input.hue {
+        height: 0.8em;
+        border-radius: 0.4em;
+        background: linear-gradient(to right, #F00, #FF0, #0F0, #0FF, #00F, #F0F, #F00);
+        -webkit-appearance: none;
+        appearance: none;
+    }
+
+    .extra input.hue::-webkit-slider-thumb {
+        width: 1.3em;
+        height: 1.3em;
+        border: 2px solid #FFF;
+        border-radius: 50%;
+        background: transparent;
+        box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5);
+        -webkit-appearance: none;
+        appearance: none;
+    }
+
+    .extra input.hue::-moz-range-thumb {
+        width: 1.1em;
+        height: 1.1em;
+        border: 2px solid #FFF;
+        border-radius: 50%;
+        background: transparent;
+        box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5);
+    }
+
+    .extra input[type="range"] {
+        width: 100%;
+        margin: 0.2em 0;
+        accent-color: var(--accent-color, currentColor);
+    }
+
+    .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4em;
+    }
+
+    .overlay > .actions {
+        flex: 0 0 auto;
+        justify-content: center;
+    }
+
+    .action {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45em;
+        min-height: 2.2em;
+        padding: 0.3em 0.85em;
+        border: 0;
+        border-radius: 1.1em;
+        background: color-mix(in srgb, var(--action-color, var(--content-color, CanvasText)) 14%, transparent);
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    .action:hover {
+        background: color-mix(in srgb, var(--action-color, var(--content-color, CanvasText)) 24%, transparent);
+    }
+
+    .action:focus-visible {
+        outline: 2px solid var(--accent-color, currentColor);
+        outline-offset: -2px;
+    }
+
+    .action:disabled {
+        cursor: default;
+        opacity: 0.4;
+    }
+
+    /* Aktueller Wert einer Aufzählung bzw. eingeschalteter Umschalter */
+    .action[data-active="true"] {
+        background: color-mix(in srgb, var(--action-color, var(--accent-color, currentColor)) 34%, transparent);
+        box-shadow: inset 0 0 0 1.5px var(--action-color, var(--accent-color, currentColor));
+    }
+
+    /* Befehle des Geräts heben sich von den Einstellungen ab. */
+    .action.command {
+        background: color-mix(in srgb, var(--action-color, var(--accent-color, currentColor)) 26%, transparent);
+    }
+
+    .action.command:hover {
+        background: color-mix(in srgb, var(--action-color, var(--accent-color, currentColor)) 36%, transparent);
+    }
+
+    .action .action-icon {
+        color: var(--action-color, currentColor);
+        line-height: 1;
+    }
+
+    .action.close {
+        background: none;
+        opacity: 0.75;
+    }
+</style>
+
+<main class="grid" id="grid"></main>
+<div class="overlay" id="overlay" hidden role="dialog" aria-modal="true">
+    <div class="overlay-title" id="overlay-title"></div>
+    <div class="overlay-body" id="overlay-body"></div>
+    <div class="actions" id="overlay-actions"></div>
+</div>
+
+<script>
+    "use strict";
+
+    const grid = document.getElementById("grid");
+    const overlay = document.getElementById("overlay");
+    const overlayTitle = document.getElementById("overlay-title");
+    const overlayBody = document.getElementById("overlay-body");
+    const overlayActions = document.getElementById("overlay-actions");
+    const DEFAULT_ICON = "play";
+    // So lange zeigt das Menü einen gewählten Wert, wenn die Variable ihn nicht bestätigt.
+    const PREVIEW_TIMEOUT = 10000;
+    // Dauer der Rückmeldung „gesendet“ (zwei Pulse); danach zeigt die Kachel wieder nur den tatsächlichen Zustand.
+    const SENT_FEEDBACK = 2000;
+
+    let state = { type: "full", showStatus: false, entries: [] };
+    // Aktionsvariablen-ID => Liste der Zellen (ein Gerät kann mehrfach verknüpft sein)
+    let cellsById = new Map();
+    // Variablen-ID => Aktualisierungsfunktionen der Einstellungszeilen im geöffneten Menü
+    let extraRows = new Map();
+    // Geräte-ID und Aktualisierung des geöffneten Menüs (Meldungen, Verfügbarkeit)
+    let overlayEntryId = null;
+    let refreshOverlay = null;
+
+    function validIcon(name, fallback) {
+        return typeof name === "string" && /^[a-z0-9-]+$/.test(name) ? name : fallback;
+    }
+
+    function isImage(value) {
+        return typeof value === "string" && value.startsWith("data:image/");
+    }
+
+    function validHex(value) {
+        return typeof value === "string" && /^#[0-9A-Fa-f]{6}$/.test(value);
+    }
+
+    function iconElement(name, fallback) {
+        const icon = document.createElement("i");
+        icon.className = "fa-light fa-" + validIcon(name, fallback || DEFAULT_ICON);
+        return icon;
+    }
+
+    function chevronElement() {
+        const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        svg.setAttribute("viewBox", "0 0 24 24");
+        svg.setAttribute("aria-hidden", "true");
+        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        path.setAttribute("d", "M6 9l6 6 6-6");
+        path.setAttribute("fill", "none");
+        path.setAttribute("stroke", "currentColor");
+        path.setAttribute("stroke-width", "2.5");
+        path.setAttribute("stroke-linecap", "round");
+        path.setAttribute("stroke-linejoin", "round");
+        svg.append(path);
+        return svg;
+    }
+
+    function commandsOf(entry) {
+        return Array.isArray(entry.commands) ? entry.commands : [];
+    }
+
+    function settingsOf(entry) {
+        return Array.isArray(entry.settings) ? entry.settings : [];
+    }
+
+    function alertsOf(entry) {
+        return Array.isArray(entry.alerts) ? entry.alerts.map(String) : [];
+    }
+
+    // Pfeil, wenn das Menü mehr bietet als das Antippen: Einstellungen oder (mögliche) Meldungen. Bei mehreren
+    // Befehlen öffnet schon das Antippen das Menü.
+    function hasMenu(entry) {
+        return commandsOf(entry).length === 1 && (settingsOf(entry).length > 0 || entry.hasAlerts === true);
+    }
+
+    // Maße der Beschriftungszeilen unter der Fläche; wachsen mit der Schaltfläche, höchstens etwas über die Designschrift.
+    function labelMetrics(size, lines) {
+        if (lines === 0) {
+            return { fontSize: 0, lineHeight: 0, height: 0, gap: 0 };
+        }
+        const base = parseFloat(getComputedStyle(document.body).fontSize) || 14;
+        const fontSize = Math.max(10, Math.min(size * 0.14, base * 1.15));
+        const lineHeight = Math.ceil(fontSize * 1.25);
+        return { fontSize, lineHeight, height: lineHeight * lines, gap: Math.max(2, Math.round(size * 0.05)) };
+    }
+
+    // Wählt die Spaltenzahl, bei der die Schaltflächen (inkl. Beschriftung darunter) am größten werden.
+    function layoutGrid() {
+        const count = Math.max(1, Number(grid.dataset.count) || 1);
+        const lines = Number(grid.dataset.lines) || 0;
+        const width = grid.clientWidth;
+        const height = grid.clientHeight;
+        // Abstand nach der Kachelbreite: gleich breite Kacheln der Library haben denselben Abstand.
+        const gap = Math.max(6, Math.min(14, width * 0.03 + 2));
+        let best = { columns: 1, rows: count, size: -1 };
+        for (let columns = 1; columns <= count; columns++) {
+            const rows = Math.ceil(count / columns);
+            const cellHeight = (height - (rows - 1) * gap) / rows;
+            let size = Math.min((width - (columns - 1) * gap) / columns, cellHeight);
+            for (let i = 0; i < 4; i++) {
+                const label = labelMetrics(size, lines);
+                size = Math.min((width - (columns - 1) * gap) / columns, cellHeight - label.height - label.gap);
+            }
+            if (size > best.size) {
+                best = { columns, rows, size };
+            }
+        }
+        const size = Math.max(0, Math.floor(best.size) - 1);
+        const label = labelMetrics(size, lines);
+        const rowHeight = (height - (best.rows - 1) * gap) / best.rows;
+        const faceHeight = Math.max(size, Math.min(Math.floor(rowHeight - label.height - label.gap) - 1, Math.round(size * 1.3)));
+        // Begrenzt die Höhe die Größe, füllen die Schaltflächen die Breite (höchstens 60 % breiter als hoch).
+        const columnWidth = (width - (best.columns - 1) * gap) / best.columns;
+        const faceWidth = Math.max(size, Math.min(Math.floor(columnWidth) - 1, Math.round(faceHeight * 1.6)));
+        grid.style.setProperty("--gap", gap + "px");
+        grid.style.setProperty("--columns", String(best.columns));
+        grid.style.setProperty("--size", size + "px");
+        grid.style.setProperty("--face-width", faceWidth + "px");
+        grid.style.setProperty("--face-height", faceHeight + "px");
+        grid.style.setProperty("--label-size", label.fontSize + "px");
+        grid.style.setProperty("--line-height", label.lineHeight + "px");
+        grid.style.setProperty("--label-gap", label.gap + "px");
+        grid.style.setProperty("--more-size", Math.round(Math.max(22, Math.min(36, size * 0.26))) + "px");
+    }
+
+    function pressFeedback(button) {
+        button.dataset.pressed = "true";
+        window.setTimeout(() => delete button.dataset.pressed, 300);
+    }
+
+    // --------- Befehle ---------
+
+    function showSent(id) {
+        (cellsById.get(id) || []).forEach(({ cell }) => {
+            delete cell.dataset.failed;
+            delete cell.dataset.sent;
+            // Neu starten, falls die Animation noch läuft
+            void cell.offsetWidth;
+            cell.dataset.sent = "true";
+            window.clearTimeout(cell.sentTimer);
+            cell.sentTimer = window.setTimeout(() => delete cell.dataset.sent, SENT_FEEDBACK);
+        });
+    }
+
+    function showFailed(id) {
+        (cellsById.get(id) || []).forEach(({ cell }) => {
+            delete cell.dataset.sent;
+            cell.dataset.failed = "true";
+            window.setTimeout(() => delete cell.dataset.failed, 2500);
+        });
+    }
+
+    function sendCommand(entry, command) {
+        requestAction("Run", JSON.stringify({ device: Number(entry.id), value: command.value }));
+        showSent(entry.id);
+    }
+
+    function runCommand(entry, command) {
+        if (entry.available !== true) {
+            return;
+        }
+        if (entry.confirm === true) {
+            showConfirmation(entry, command);
+        } else {
+            closeOverlay();
+            sendCommand(entry, command);
+        }
+    }
+
+    // Antippen: genau ein Befehl => senden (ggf. mit Rückfrage), mehrere => Menü mit allen Befehlen.
+    function tapEntry(entry) {
+        const commands = commandsOf(entry);
+        if (commands.length === 1) {
+            runCommand(entry, commands[0]);
+        } else if (commands.length > 1) {
+            showMenu(entry);
+        }
+    }
+
+    // --------- Menü und Rückfrage ---------
+
+    function pillButton(caption, icon, color) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "action";
+        if (validHex(color)) {
+            button.style.setProperty("--action-color", color);
+        }
+        if (typeof icon === "string" && icon !== "") {
+            const span = document.createElement("span");
+            span.className = "action-icon";
+            span.append(iconElement(icon));
+            button.append(span);
+        }
+        const text = document.createElement("span");
+        text.textContent = String(caption);
+        button.append(text);
+        return button;
+    }
+
+    function commandButton(entry, command, onClick) {
+        const button = pillButton(command.caption, command.icon, command.color);
+        button.classList.add("command");
+        button.disabled = entry.available !== true;
+        button.addEventListener("click", onClick);
+        return button;
+    }
+
+    function closeButton(caption) {
+        const button = pillButton(caption, "", "");
+        button.classList.add("close");
+        button.addEventListener("click", closeOverlay);
+        return button;
+    }
+
+    function openOverlay(entry, mode, bodyNodes, buttons) {
+        extraRows = new Map();
+        overlayEntryId = entry.id;
+        overlay.dataset.mode = mode;
+        overlayTitle.textContent = String(entry.label || "");
+        overlayBody.replaceChildren(...bodyNodes);
+        overlayActions.replaceChildren(...buttons);
+        overlay.setAttribute("aria-label", String(entry.label || ""));
+        overlay.hidden = false;
+        grid.dataset.dimmed = "true";
+    }
+
+    function closeOverlay() {
+        overlay.hidden = true;
+        overlayEntryId = null;
+        refreshOverlay = null;
+        extraRows = new Map();
+        overlayBody.replaceChildren();
+        overlayActions.replaceChildren();
+        delete grid.dataset.dimmed;
+    }
+
+    // Menü: aktive Meldungen, Einstellungen, darunter die Befehle des Geräts.
+    function showMenu(entry) {
+        const alertBox = document.createElement("div");
+        const rows = settingsOf(entry).map(extraRow);
+        const commands = commandsOf(entry).map((command) => commandButton(entry, command, () => runCommand(entry, command)));
+        const close = closeButton(translate("Close"));
+        openOverlay(entry, "menu", [alertBox, ...rows], [...commands, close]);
+        refreshOverlay = () => {
+            const alerts = alertsOf(entry);
+            const lines = alerts.map((text) => {
+                const line = document.createElement("div");
+                line.className = "alert-line";
+                line.textContent = text;
+                return line;
+            });
+            if (entry.available !== true) {
+                const line = document.createElement("div");
+                line.className = "alert-line";
+                line.textContent = entry.reachable === false ? translate("Not reachable") : translate("Not available");
+                lines.unshift(line);
+            }
+            alertBox.replaceChildren(...lines);
+            alertBox.hidden = lines.length === 0;
+            commands.forEach((button) => (button.disabled = entry.available !== true));
+        };
+        refreshOverlay();
+        // Fokus nicht ins Textfeld setzen, sonst öffnet sich auf Tablets sofort die Tastatur.
+        const first = overlayBody.querySelector("button:not(.color-dot), input[type='range']") || commands.find((button) => !button.disabled) || close;
+        first.focus({ preventScroll: true });
+    }
+
+    function showConfirmation(entry, command) {
+        const question = document.createElement("div");
+        question.textContent = String(command.caption) + "?";
+        const confirm = commandButton(entry, command, () => {
+            closeOverlay();
+            sendCommand(entry, command);
+        });
+        openOverlay(entry, "confirm", [question], [confirm, closeButton(translate("Cancel"))]);
+        refreshOverlay = () => (confirm.disabled = entry.available !== true);
+        confirm.focus({ preventScroll: true });
+    }
+
+    overlay.addEventListener("click", (event) => {
+        if (event.target === overlay) {
+            closeOverlay();
+        }
+    });
+
+    document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && !overlay.hidden) {
+            closeOverlay();
+        }
+    });
+
+    // --------- Einstellungen (wie die Zusatzvariablen bei QuickSwitch) ---------
+
+    function sendSetting(extra, value) {
+        requestAction("Setting", JSON.stringify({ variable: Number(extra.id), value }));
+    }
+
+    function sameValue(a, b) {
+        if (typeof a === "string" || typeof b === "string") {
+            return a === b;
+        }
+        return typeof a === "number" && typeof b === "number" && Math.abs(a - b) < 1e-9;
+    }
+
+    // Geräte melden eine gesetzte Farbe oft leicht verändert zurück (z. B. nach Umrechnung in den Farbraum der Lampe).
+    function nearColor(a, b) {
+        return [16, 8, 0].every((shift) => Math.abs(((a >> shift) & 255) - ((b >> shift) & 255)) <= 8);
+    }
+
+    function rgbToHex(rgb) {
+        return "#" + rgb.toString(16).toUpperCase().padStart(6, "0");
+    }
+
+    // Farbton (0–359°) bei voller Sättigung und Helligkeit als RGB-Integer
+    function hueToRgb(hue) {
+        const channel = (offset) => {
+            const k = (offset + hue / 60) % 6;
+            return Math.round(255 * (1 - Math.max(0, Math.min(k, 4 - k, 1))));
+        };
+        return (channel(5) << 16) | (channel(3) << 8) | channel(1);
+    }
+
+    function rgbToHue(rgb) {
+        const r = (rgb >> 16) & 255;
+        const g = (rgb >> 8) & 255;
+        const b = rgb & 255;
+        const max = Math.max(r, g, b);
+        const delta = max - Math.min(r, g, b);
+        if (delta === 0) {
+            return 0;
+        }
+        let hue = max === r ? ((g - b) / delta) % 6 : max === g ? (b - r) / delta + 2 : (r - g) / delta + 4;
+        hue = Math.round(hue * 60);
+        return hue < 0 ? hue + 360 : hue % 360;
+    }
+
+    function formatSlider(control, value) {
+        const digits = Number(control.digits) || 0;
+        const number = Number(value).toLocaleString(undefined, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+        return String(control.prefix || "") + number + String(control.suffix || "");
+    }
+
+    // Eine Zeile je Einstellung: Beschriftung, aktueller Wert und Bedienelement nach Art der Variable.
+    function extraRow(extra) {
+        const row = document.createElement("div");
+        row.className = "extra";
+        const head = document.createElement("div");
+        head.className = "extra-head";
+        const label = document.createElement("span");
+        label.className = "extra-label";
+        label.textContent = String(extra.label || "");
+        const valueText = document.createElement("span");
+        valueText.className = "extra-value";
+        head.append(label, valueText);
+        row.append(head);
+
+        const control = extra.control && typeof extra.control === "object" ? extra.control : null;
+        let updateControl = () => {};
+        if (control && control.type === "toggle") {
+            const actions = document.createElement("div");
+            actions.className = "actions";
+            const toggle = pillButton(translate("On"), "", "");
+            toggle.setAttribute("role", "switch");
+            toggle.addEventListener("click", () => sendSetting(extra, extra.value !== true));
+            actions.append(toggle);
+            row.append(actions);
+            updateControl = () => {
+                toggle.dataset.active = String(extra.value === true);
+                toggle.setAttribute("aria-checked", String(extra.value === true));
+                toggle.querySelector("span").textContent = translate(extra.value === true ? "On" : "Off");
+            };
+        } else if (control && control.type === "buttons" && Array.isArray(control.options)) {
+            const actions = document.createElement("div");
+            actions.className = "actions";
+            const buttons = control.options.map((option) => {
+                const button = pillButton(option.caption, option.icon, option.color);
+                button.addEventListener("click", () => sendSetting(extra, option.value));
+                actions.append(button);
+                return { button, option };
+            });
+            row.append(actions);
+            updateControl = () => buttons.forEach(({ button, option }) => (button.dataset.active = String(sameValue(option.value, extra.value))));
+        } else if (control && control.type === "text") {
+            // Gesendet wird mit Enter bzw. beim Verlassen des Feldes, nur wenn sich der Text geändert hat.
+            const input = document.createElement("input");
+            input.type = "text";
+            input.maxLength = 1024;
+            input.setAttribute("aria-label", String(extra.label || ""));
+            input.addEventListener("change", () => {
+                if (input.value !== extra.value) {
+                    sendSetting(extra, input.value);
+                }
+            });
+            input.addEventListener("keydown", (event) => {
+                if (event.key === "Enter") {
+                    input.blur();
+                }
+            });
+            row.append(input);
+            updateControl = () => {
+                if (document.activeElement !== input) {
+                    input.value = typeof extra.value === "string" ? extra.value : "";
+                }
+            };
+        } else if (control && control.type === "color") {
+            const swatch = document.createElement("span");
+            swatch.className = "extra-swatch";
+            head.insertBefore(swatch, valueText);
+            const dots = document.createElement("div");
+            dots.className = "color-dots";
+            const presets = (Array.isArray(control.presets) ? control.presets : []).filter(validHex).map((hex) => {
+                const dot = document.createElement("button");
+                dot.type = "button";
+                dot.className = "color-dot";
+                dot.style.background = hex;
+                dot.title = hex;
+                dot.setAttribute("aria-label", hex);
+                const value = parseInt(hex.slice(1), 16);
+                dot.addEventListener("click", () => {
+                    preview(value);
+                    sendSetting(extra, value);
+                });
+                dots.append(dot);
+                return { dot, value };
+            });
+            const hue = document.createElement("input");
+            hue.type = "range";
+            hue.className = "hue";
+            hue.min = "0";
+            hue.max = "359";
+            hue.step = "1";
+            hue.setAttribute("aria-label", String(extra.label || ""));
+            let dragging = false;
+            let previewTimer = null;
+            const showColor = (color) => {
+                const hasColor = Number.isInteger(color) && color >= 0 && color <= 0xFFFFFF;
+                swatch.style.background = hasColor ? rgbToHex(color) : "transparent";
+                valueText.textContent = hasColor ? rgbToHex(color) : "";
+                presets.forEach(({ dot, value }) => (dot.dataset.active = String(hasColor && nearColor(value, color))));
+                if (!dragging && hasColor) {
+                    hue.value = String(rgbToHue(color));
+                }
+            };
+            // Gewählte Farbe sofort zeigen; gilt nur bis zur Rückmeldung der Variable, höchstens PREVIEW_TIMEOUT.
+            const preview = (color) => {
+                showColor(color);
+                window.clearTimeout(previewTimer);
+                previewTimer = window.setTimeout(() => {
+                    previewTimer = null;
+                    showColor(extra.available === true ? extra.value : null);
+                }, PREVIEW_TIMEOUT);
+            };
+            hue.addEventListener("input", () => {
+                dragging = true;
+                showColor(hueToRgb(Number(hue.value)));
+            });
+            hue.addEventListener("change", () => {
+                dragging = false;
+                const color = hueToRgb(Number(hue.value));
+                preview(color);
+                sendSetting(extra, color);
+            });
+            row.append(dots, hue);
+            updateControl = () => {
+                window.clearTimeout(previewTimer);
+                previewTimer = null;
+                if (extra.available === true) {
+                    showColor(extra.value);
+                } else {
+                    swatch.style.background = "transparent";
+                    presets.forEach(({ dot }) => (dot.dataset.active = "false"));
+                }
+            };
+        } else if (control && control.type === "slider") {
+            const slider = document.createElement("input");
+            slider.type = "range";
+            slider.min = String(control.min);
+            slider.max = String(control.max);
+            slider.step = String(control.step);
+            slider.setAttribute("aria-label", String(extra.label || ""));
+            let dragging = false;
+            let previewTimer = null;
+            slider.addEventListener("input", () => {
+                dragging = true;
+                valueText.textContent = formatSlider(control, slider.value);
+            });
+            slider.addEventListener("change", () => {
+                dragging = false;
+                sendSetting(extra, Number(slider.value));
+                // Ohne Bestätigung durch die Variable zurück auf den tatsächlichen Wert
+                window.clearTimeout(previewTimer);
+                previewTimer = window.setTimeout(() => {
+                    previewTimer = null;
+                    update();
+                }, PREVIEW_TIMEOUT);
+            });
+            row.append(slider);
+            updateControl = () => {
+                window.clearTimeout(previewTimer);
+                previewTimer = null;
+                if (dragging) {
+                    valueText.textContent = formatSlider(control, slider.value);
+                } else if (typeof extra.value === "number") {
+                    slider.value = String(extra.value);
+                }
+            };
+        }
+
+        const update = () => {
+            const available = extra.available === true && control !== null;
+            row.dataset.available = String(available);
+            valueText.textContent = available ? String(extra.text || "") : translate("Not available");
+            updateControl();
+        };
+        update();
+        extraRows.set(extra.id, (extraRows.get(extra.id) || []).concat([update]));
+        return row;
+    }
+
+    // Werte der Einstellungen übernehmen (eine Variable kann bei mehreren Geräten stehen).
+    function applySettings(items) {
+        const entries = Array.isArray(state.entries) ? state.entries : [];
+        items.forEach((item) => {
+            if (!item || typeof item !== "object") {
+                return;
+            }
+            // Zeilen nur bei tatsächlicher Änderung aktualisieren, damit eine laufende Vorschau erhalten bleibt.
+            let changed = false;
+            entries.forEach((entry) => {
+                settingsOf(entry).forEach((extra) => {
+                    if (extra.id === item.id) {
+                        changed = changed || extra.available !== (item.available === true) || extra.value !== item.value || extra.text !== item.text;
+                        extra.available = item.available === true;
+                        extra.value = item.value;
+                        extra.text = item.text;
+                    }
+                });
+            });
+            if (changed) {
+                (extraRows.get(item.id) || []).forEach((update) => update());
+            }
+        });
+    }
+
+    // --------- Darstellung ---------
+
+    // Text unter dem Button: Meldung vor Erreichbarkeit vor Statustext.
+    function statusLine(entry) {
+        const alerts = alertsOf(entry);
+        if (alerts.length > 0) {
+            return alerts[0] + (alerts.length > 1 ? " +" + (alerts.length - 1) : "");
+        }
+        if (entry.available !== true) {
+            return entry.reachable === false ? translate("Not reachable") : translate("Not available");
+        }
+        return String(entry.text || "");
+    }
+
+    function applyEntryState(item) {
+        const { cell, button, more, statusLabel, entry } = item;
+        const available = entry.available === true;
+        const alerts = alertsOf(entry);
+        cell.dataset.state = !available ? "unavailable" : alerts.length > 0 ? "alert" : "normal";
+        // Mit Meldungen bleibt das Menü erreichbar, damit sie lesbar sind; Befehle sind dort dann gesperrt.
+        button.disabled = !available;
+        if (more) {
+            more.disabled = !available && alerts.length === 0;
+        }
+        const text = statusLine(entry);
+        if (statusLabel) {
+            statusLabel.textContent = text;
+        }
+        const title = String(entry.label || "") + (text !== "" ? " – " + text : "");
+        button.title = title;
+        button.setAttribute("aria-label", title);
+    }
+
+    function renderFull() {
+        const entries = Array.isArray(state.entries) ? state.entries : [];
+        const showStatus = state.showStatus === true;
+        closeOverlay();
+        grid.replaceChildren();
+        cellsById = new Map();
+        grid.dataset.count = String(entries.length);
+        grid.dataset.lines = String((entries.some((entry) => entry.showLabel !== false) ? 1 : 0) + (showStatus ? 1 : 0));
+        layoutGrid();
+
+        if (entries.length === 0) {
+            const empty = document.createElement("div");
+            empty.className = "empty";
+            empty.textContent = translate("No devices configured");
+            grid.append(empty);
+            return;
+        }
+
+        entries.forEach((entry) => {
+            const cell = document.createElement("div");
+            cell.className = "cell";
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "device";
+            const face = document.createElement("span");
+            face.className = "face";
+            const graphic = document.createElement("span");
+            graphic.className = "graphic";
+            if (isImage(entry.image)) {
+                const image = document.createElement("img");
+                image.alt = "";
+                image.src = entry.image;
+                graphic.append(image);
+            } else {
+                graphic.append(iconElement(entry.icon));
+            }
+            face.append(graphic);
+            button.append(face);
+            if (entry.showLabel !== false) {
+                const label = document.createElement("span");
+                label.className = "label";
+                label.textContent = String(entry.label || "");
+                button.append(label);
+            }
+            let statusLabel = null;
+            if (showStatus) {
+                statusLabel = document.createElement("span");
+                statusLabel.className = "label status-text";
+                button.append(statusLabel);
+            }
+            cell.append(button);
+
+            let more = null;
+            if (hasMenu(entry)) {
+                more = document.createElement("button");
+                more.type = "button";
+                more.className = "more";
+                more.title = translate("More settings");
+                more.setAttribute("aria-label", translate("More settings"));
+                more.setAttribute("aria-haspopup", "dialog");
+                more.append(chevronElement());
+                more.addEventListener("click", () => showMenu(item.entry));
+                cell.append(more);
+            }
+
+            const item = { cell, button, more, statusLabel, entry };
+            button.addEventListener("click", () => {
+                pressFeedback(button);
+                tapEntry(item.entry);
+            });
+            applyEntryState(item);
+            const list = cellsById.get(entry.id) || [];
+            list.push(item);
+            cellsById.set(entry.id, list);
+            grid.append(cell);
+        });
+    }
+
+    // Nur Zustände übernehmen, ohne Bilder erneut zu übertragen oder das Raster neu aufzubauen (Menü bleibt offen).
+    function applyStates(states) {
+        const seen = new Map();
+        states.forEach((item) => {
+            if (!item || typeof item !== "object") {
+                return;
+            }
+            const index = seen.get(item.id) || 0;
+            seen.set(item.id, index + 1);
+            const cellItem = (cellsById.get(item.id) || [])[index];
+            if (!cellItem) {
+                return;
+            }
+            ["available", "reachable", "text", "alerts"].forEach((key) => (cellItem.entry[key] = item[key]));
+            applyEntryState(cellItem);
+        });
+        if (overlayEntryId !== null && refreshOverlay) {
+            refreshOverlay();
+        }
+    }
+
+    function handleMessage(data) {
+        let message = data;
+        if (typeof message === "string") {
+            try {
+                message = JSON.parse(message);
+            } catch (error) {
+                return;
+            }
+        }
+        if (!message || typeof message !== "object" || Array.isArray(message)) {
+            return;
+        }
+        if (message.type === "failed") {
+            showFailed(message.id);
+        } else if (message.type === "states" && Array.isArray(message.states)) {
+            applyStates(message.states);
+            if (Array.isArray(message.settings)) {
+                applySettings(message.settings);
+            }
+        } else if (message.type === "full") {
+            if (!Array.isArray(message.entries)) {
+                message.entries = [];
+            }
+            state = message;
+            renderFull();
+        }
+    }
+
+    new ResizeObserver(layoutGrid).observe(grid);
+    handleMessage(__QUICKDEVICE_INITIAL_STATE__);
+</script>

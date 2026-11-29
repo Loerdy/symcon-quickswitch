@@ -1,0 +1,14 @@
+{
+    "id": "{064956AB-C8CE-FA42-AADC-C9F06C4CA4D8}",
+    "name": "QuickDevice",
+    "type": 3,
+    "vendor": "",
+    "aliases": [
+        "Quick Device"
+    ],
+    "url": "https://github.com/Loerdy/symcon-quickswitch/blob/main/QuickDevice/README.md",
+    "parentRequirements": [],
+    "childRequirements": [],
+    "implemented": [],
+    "prefix": "QDV"
+}
