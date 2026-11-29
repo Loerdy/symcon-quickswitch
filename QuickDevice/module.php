@@ -243,8 +243,12 @@ class QuickDevice extends IPSModule
             return self::STATUS_INVALID_SETTING;
         }
         foreach ($settings as $setting) {
-            if (!in_array($setting['deviceVariableId'], $deviceIds, true) || $this->extraControl($setting['variableId']) === null) {
-                $this->SendDebug('Settings', 'Ungültige Einstellung ' . $setting['variableId'] . ' für Gerät ' . $setting['deviceVariableId'], 0);
+            if (!in_array($setting['deviceVariableId'], $deviceIds, true)) {
+                $this->SendDebug('Settings', 'Einstellung ' . $setting['variableId'] . ': Gerät ' . $setting['deviceVariableId'] . ' ist keine Aktionsvariable aus der Geräteliste', 0);
+                return self::STATUS_INVALID_SETTING;
+            }
+            if ($this->extraControl($setting['variableId']) === null) {
+                $this->SendDebug('Settings', 'Einstellung ' . $setting['variableId'] . ': Variable fehlt, hat keine Aktion oder ihre Darstellung wird nicht unterstützt', 0);
                 return self::STATUS_INVALID_SETTING;
             }
         }
@@ -253,8 +257,12 @@ class QuickDevice extends IPSModule
             return self::STATUS_INVALID_ALERT;
         }
         foreach ($alerts as $alert) {
-            if (!in_array($alert['deviceVariableId'], $deviceIds, true) || !$this->isBooleanVariable($alert['variableId'])) {
-                $this->SendDebug('Alerts', 'Ungültige Meldung ' . $alert['variableId'] . ' für Gerät ' . $alert['deviceVariableId'], 0);
+            if (!in_array($alert['deviceVariableId'], $deviceIds, true)) {
+                $this->SendDebug('Alerts', 'Meldung ' . $alert['variableId'] . ': Gerät ' . $alert['deviceVariableId'] . ' ist keine Aktionsvariable aus der Geräteliste', 0);
+                return self::STATUS_INVALID_ALERT;
+            }
+            if (!$this->isBooleanVariable($alert['variableId'])) {
+                $this->SendDebug('Alerts', 'Meldung ' . $alert['variableId'] . ': Variable fehlt oder ist nicht Boolean', 0);
                 return self::STATUS_INVALID_ALERT;
             }
         }
