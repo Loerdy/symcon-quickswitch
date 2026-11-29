@@ -800,7 +800,7 @@
         closeOverlay();
         if (returnToTile && typeof openObject === "function") {
             const category = Number(state.category);
-            if (Number.isInteger(category) && category >= 0) {
+            if (Number.isInteger(category) && category > 0) {
                 try {
                     openObject(category);
                 } catch (error) {

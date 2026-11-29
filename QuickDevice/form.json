@@ -247,6 +247,16 @@
             "type": "CheckBox",
             "name": "ShowStatus",
             "caption": "Show status text or alert below the button"
+        },
+        {
+            "type": "SelectCategory",
+            "name": "ReturnCategory",
+            "caption": "Category of the tile in the visualization (return after the menu)",
+            "width": "500px"
+        },
+        {
+            "type": "Label",
+            "caption": "In small tiles, the arrow opens the menu in the maximized tile. After closing the menu or sending a command, the visualization returns to this category, i.e. to the normal view. Select the category in which the visualization shows this tile (where its link is). Without a category, the maximized view stays open and is closed as usual."
         }
     ],
     "actions": [],

@@ -28,6 +28,7 @@ class QuickDevice extends IPSModule
         $this->RegisterPropertyString('Settings', '[]');
         $this->RegisterPropertyString('Alerts', '[]');
         $this->RegisterPropertyBoolean('ShowStatus', true);
+        $this->RegisterPropertyInteger('ReturnCategory', 0);
 
         $this->RegisterMessage(0, IPS_KERNELSTARTED);
     }
@@ -660,20 +661,19 @@ class QuickDevice extends IPSModule
             // Für openObject(): Die Kachel öffnet sich damit selbst maximiert, wenn das Menü in ihr zu eng wäre.
             'instance'   => $this->InstanceID,
             // Rücksprung nach dem Schließen des Menüs in der maximierten Kachel (openObject mit Kategorie)
-            'category'   => $this->parentCategory(),
+            'category'   => $this->returnCategory(),
             'showStatus' => $this->ReadPropertyBoolean('ShowStatus'),
             'entries'    => $tiles
         ];
     }
 
-    // Nächste Kategorie oberhalb der Instanz; 0 = Wurzel.
-    private function parentCategory(): int
+    // Kategorie der Visualisierung, in der die Kachel steht; 0 = kein Rücksprung. Die Kategorie der Instanz selbst ist
+    // in der Visualisierung oft nicht erreichbar (Kachel über Link), daher wird sie nicht automatisch ermittelt. Welcher
+    // Wert bei „Kein(e)“ gespeichert wird, ist nicht dokumentiert; nur vorhandene Kategorien zählen.
+    private function returnCategory(): int
     {
-        $id = IPS_GetParent($this->InstanceID);
-        while ($id > 0 && !IPS_CategoryExists($id)) {
-            $id = IPS_GetParent($id);
-        }
-        return max(0, $id);
+        $id = $this->ReadPropertyInteger('ReturnCategory');
+        return $id > 0 && IPS_CategoryExists($id) ? $id : 0;
     }
 
     private function buildStates(): array

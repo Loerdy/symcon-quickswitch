@@ -59,6 +59,7 @@ __Konfigurationsseite__:
 | Einstellungen | Je Zeile Gerät (Auswahl der eingetragenen Geräte; neue Geräte erst nach „Änderungen übernehmen“), Einstellungsvariable mit Aktion und optionale Beschriftung |
 | Meldungen | Je Zeile Gerät, Boolean-Meldungsvariable, optionale Beschriftung und „Meldung bei false“ |
 | Statustext bzw. Meldung | Zeigt die zweite Zeile unter dem Button |
+| Kategorie der Kachel in der Visualisierung | Rücksprung nach dem Menü in der maximierten Kachel (siehe Visualisierung); leer = kein Rücksprung |
 
 __Befehle der Aktionsvariable__ (in dieser Reihenfolge):
 
@@ -79,7 +80,7 @@ Das Modul legt keine Statusvariablen und keine Profile an. Status-, Erreichbarke
 
 ### 6. Visualisierung
 
-Die Instanz wird in der Kachel-Visualisierung als eigene Kachel (HTML-SDK) dargestellt. Farben, Schrift und hell/dunkel richten sich nach dem gewählten Design der Visualisierung. Normalzustand ist grau, aktive Meldungen sind rot. Die Kachel unterstützt das Vollbild der Kachel-Visualisierung (Visualisierungstyp „HTML-SDK mit Vollbild“, seit 9.1); dort steht dem Pfeil-Menü mit den Einstellungen der ganze Bildschirm zur Verfügung. In kleinen Kacheln öffnet der Pfeil die Kachel zusätzlich maximiert (`openObject`, ab Symcon 8.2; die Instanz muss von der Startkategorie der Visualisierung aus erreichbar sein) und zeigt das Menü dort an. Nach dem Schließen des Menüs (oder dem Senden eines Befehls) springt die Visualisierung zur Kategorie der Instanz zurück, also zur normalen Ansicht.
+Die Instanz wird in der Kachel-Visualisierung als eigene Kachel (HTML-SDK) dargestellt. Farben, Schrift und hell/dunkel richten sich nach dem gewählten Design der Visualisierung. Normalzustand ist grau, aktive Meldungen sind rot. Die Kachel unterstützt das Vollbild der Kachel-Visualisierung (Visualisierungstyp „HTML-SDK mit Vollbild“, seit 9.1); dort steht dem Pfeil-Menü mit den Einstellungen der ganze Bildschirm zur Verfügung. In kleinen Kacheln öffnet der Pfeil die Kachel zusätzlich maximiert (`openObject`, ab Symcon 8.2; die Instanz muss von der Startkategorie der Visualisierung aus erreichbar sein) und zeigt das Menü dort an. Ist unter „Kategorie der Kachel in der Visualisierung“ die Kategorie eingetragen, in der die Visualisierung die Kachel anzeigt (dort, wo ihr Link liegt), springt die Visualisierung nach dem Schließen des Menüs bzw. dem Senden eines Befehls dorthin zurück, also zur normalen Ansicht. Ohne Kategorie bleibt die maximierte Ansicht offen.
 
 ### 7. PHP-Befehlsreferenz
 
