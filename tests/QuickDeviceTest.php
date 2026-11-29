@@ -42,85 +42,18 @@ class QuickDeviceTest extends TestCase
             SetValue($_IPS["VARIABLE"], $_IPS["VALUE"]);');
     }
 
-    private function createVariable(int $type, mixed $value, ?array $presentation = null, bool $withAction = true, string $name = ''): int
-    {
-        $id = IPS_CreateVariable($type);
-        IPS_SetName($id, $name !== '' ? $name : 'Variable ' . $id);
-        SetValue($id, $value);
-        if ($presentation !== null) {
-            IPS_SetVariableCustomPresentation($id, $presentation);
-        }
-        if ($withAction) {
-            IPS_SetVariableCustomAction($id, $this->actionScript);
-        }
-        return $id;
-    }
-
-    private function enumeration(array $options): array
-    {
-        return ['PRESENTATION' => VARIABLE_PRESENTATION_ENUMERATION, 'OPTIONS' => json_encode($options)];
-    }
-
-    private function createMake(): int
-    {
-        return $this->createVariable(VARIABLETYPE_INTEGER, 0, $this->enumeration(self::MAKE_OPTIONS), true, 'Make');
-    }
-
-    private function device(int $actionID, array $overrides = []): array
-    {
-        return array_merge([
-            'actionVariable'    => $actionID,
-            'actionValue'       => '',
-            'label'             => '',
-            'showLabel'         => true,
-            'icon'              => '',
-            'image'             => 0,
-            'confirm'           => false,
-            'statusVariable'    => 0,
-            'reachableVariable' => 0
-        ], $overrides);
-    }
-
-    private function createQuickDevice(array $devices, array $settings = [], array $alerts = [], ?string $rawDevices = null): QuickDevice
-    {
-        $id = IPS_CreateInstance(self::MODULE);
-        IPS_SetProperty($id, 'Devices', $rawDevices ?? json_encode($devices));
-        IPS_SetProperty($id, 'Settings', json_encode($settings));
-        IPS_SetProperty($id, 'Alerts', json_encode($alerts));
-        IPS_ApplyChanges($id);
-        return IPS\InstanceManager::getInstanceInterface($id);
-    }
-
-    private function instanceID(QuickDevice $module): int
-    {
-        return (new ReflectionProperty($module, 'InstanceID'))->getValue($module);
-    }
-
-    private function instanceStatus(QuickDevice $module): int
-    {
-        return IPS_GetInstance($this->instanceID($module))['InstanceStatus'];
-    }
-
-    private function call(object $object, string $method, mixed ...$arguments): mixed
-    {
-        return (new ReflectionMethod($object, $method))->invoke($object, ...$arguments);
-    }
-
-    private function tile(QuickDevice $module, int $index = 0): array
-    {
-        return $this->call($module, 'buildFullState')['entries'][$index];
-    }
-
-    private function sendRun(QuickDevice $module, int $device, mixed $value): void
-    {
-        $module->RequestAction('Run', json_encode(['device' => $device, 'value' => $value]));
-    }
-
     // --------- Konfiguration ---------
 
     public function testInstanceWithoutDevicesIsInactive(): void
     {
         $this->assertSame(IS_INACTIVE, $this->instanceStatus($this->createQuickDevice([])));
+    }
+
+    public function testTileSupportsFullscreen(): void
+    {
+        $module = $this->createQuickDevice([]);
+
+        $this->assertSame(INSTANCE_VISUALIZATION_TYPE_HTML_FULLSCREEN, IPS_GetInstance($this->instanceID($module))['InstanceVisualizationType']);
     }
 
     public function testIntegerButtonWithSingleOptionIsValid(): void
@@ -385,6 +318,35 @@ class QuickDeviceTest extends TestCase
         $this->assertSame([], $this->tile($module)['commands']);
     }
 
+    public function testFormOffersListedDevicesForSettingsAndAlerts(): void
+    {
+        $make = $this->createMake();
+        $water = $this->createVariable(VARIABLETYPE_INTEGER, 220, null, true, 'Water Amount');
+        // Falsch zugeordnete Einstellung (Gerät = Einstellungsvariable) bleibt sichtbar und als fehlerhaft erkennbar.
+        $module = $this->createQuickDevice([$this->device($make, ['label' => 'Jura'])], [['deviceVariable' => $water, 'variable' => $water, 'label' => '']]);
+
+        $form = json_decode($module->GetConfigurationForm(), true);
+        $columns = [];
+        foreach ($form['elements'] as $element) {
+            foreach ($element['items'] ?? [] as $item) {
+                if (($item['type'] ?? '') === 'List') {
+                    $columns[$item['name']] = array_column($item['columns'], null, 'name')['deviceVariable'];
+                }
+            }
+        }
+
+        $this->assertSame(['Settings', 'Alerts'], array_keys($columns));
+        foreach ($columns as $column) {
+            $this->assertSame('Select', $column['edit']['type']);
+            $this->assertSame($make, $column['add']);
+            $this->assertSame([
+                ['caption' => 'Jura (Make, #' . $make . ')', 'value' => $make],
+                ['caption' => 'Not in the device list (#' . $water . ')', 'value' => $water]
+            ], $column['edit']['options']);
+        }
+        $this->assertSame(203, $this->instanceStatus($module));
+    }
+
     public function testTileTemplateContainsInitialState(): void
     {
         $make = $this->createMake();
@@ -396,5 +358,79 @@ class QuickDeviceTest extends TestCase
         $this->assertStringNotContainsString('<b>Jura</b>', $html);
         $this->assertStringContainsString(trim(json_encode('<b>Jura</b>', JSON_HEX_TAG), '"'), $html);
         $this->assertStringContainsString('<script src="/icons.js"></script>', $html);
+    }
+
+    private function createVariable(int $type, mixed $value, ?array $presentation = null, bool $withAction = true, string $name = ''): int
+    {
+        $id = IPS_CreateVariable($type);
+        IPS_SetName($id, $name !== '' ? $name : 'Variable ' . $id);
+        SetValue($id, $value);
+        if ($presentation !== null) {
+            IPS_SetVariableCustomPresentation($id, $presentation);
+        }
+        if ($withAction) {
+            IPS_SetVariableCustomAction($id, $this->actionScript);
+        }
+        return $id;
+    }
+
+    private function enumeration(array $options): array
+    {
+        return ['PRESENTATION' => VARIABLE_PRESENTATION_ENUMERATION, 'OPTIONS' => json_encode($options)];
+    }
+
+    private function createMake(): int
+    {
+        return $this->createVariable(VARIABLETYPE_INTEGER, 0, $this->enumeration(self::MAKE_OPTIONS), true, 'Make');
+    }
+
+    private function device(int $actionID, array $overrides = []): array
+    {
+        return array_merge([
+            'actionVariable'    => $actionID,
+            'actionValue'       => '',
+            'label'             => '',
+            'showLabel'         => true,
+            'icon'              => '',
+            'image'             => 0,
+            'confirm'           => false,
+            'statusVariable'    => 0,
+            'reachableVariable' => 0
+        ], $overrides);
+    }
+
+    private function createQuickDevice(array $devices, array $settings = [], array $alerts = [], ?string $rawDevices = null): QuickDevice
+    {
+        $id = IPS_CreateInstance(self::MODULE);
+        IPS_SetProperty($id, 'Devices', $rawDevices ?? json_encode($devices));
+        IPS_SetProperty($id, 'Settings', json_encode($settings));
+        IPS_SetProperty($id, 'Alerts', json_encode($alerts));
+        IPS_ApplyChanges($id);
+        return IPS\InstanceManager::getInstanceInterface($id);
+    }
+
+    private function instanceID(QuickDevice $module): int
+    {
+        return (new ReflectionProperty($module, 'InstanceID'))->getValue($module);
+    }
+
+    private function instanceStatus(QuickDevice $module): int
+    {
+        return IPS_GetInstance($this->instanceID($module))['InstanceStatus'];
+    }
+
+    private function call(object $object, string $method, mixed ...$arguments): mixed
+    {
+        return (new ReflectionMethod($object, $method))->invoke($object, ...$arguments);
+    }
+
+    private function tile(QuickDevice $module, int $index = 0): array
+    {
+        return $this->call($module, 'buildFullState')['entries'][$index];
+    }
+
+    private function sendRun(QuickDevice $module, int $device, mixed $value): void
+    {
+        $module->RequestAction('Run', json_encode(['device' => $device, 'value' => $value]));
     }
 }

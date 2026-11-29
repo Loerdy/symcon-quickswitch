@@ -56,7 +56,7 @@ __Konfigurationsseite__:
 | ↳ Rückfrage | Befehle erst nach Bestätigung senden |
 | ↳ Statusvariable | Optional; formatierter Wert als Text unter dem Button |
 | ↳ Erreichbarkeit | Optional; Boolean, bei false ist der Button gesperrt |
-| Einstellungen | Je Zeile Gerät (Aktionsvariable aus der Liste oben), Einstellungsvariable mit Aktion und optionale Beschriftung |
+| Einstellungen | Je Zeile Gerät (Auswahl der eingetragenen Geräte; neue Geräte erst nach „Änderungen übernehmen“), Einstellungsvariable mit Aktion und optionale Beschriftung |
 | Meldungen | Je Zeile Gerät, Boolean-Meldungsvariable, optionale Beschriftung und „Meldung bei false“ |
 | Statustext bzw. Meldung | Zeigt die zweite Zeile unter dem Button |
 
@@ -79,7 +79,7 @@ Das Modul legt keine Statusvariablen und keine Profile an. Status-, Erreichbarke
 
 ### 6. Visualisierung
 
-Die Instanz wird in der Kachel-Visualisierung als eigene Kachel (HTML-SDK) dargestellt. Farben, Schrift und hell/dunkel richten sich nach dem gewählten Design der Visualisierung. Normalzustand ist grau, aktive Meldungen sind rot.
+Die Instanz wird in der Kachel-Visualisierung als eigene Kachel (HTML-SDK) dargestellt. Farben, Schrift und hell/dunkel richten sich nach dem gewählten Design der Visualisierung. Normalzustand ist grau, aktive Meldungen sind rot. Die Kachel unterstützt das Vollbild der Kachel-Visualisierung (Visualisierungstyp „HTML-SDK mit Vollbild“, seit 9.1); dort steht dem Pfeil-Menü mit den Einstellungen der ganze Bildschirm zur Verfügung.
 
 ### 7. PHP-Befehlsreferenz
 

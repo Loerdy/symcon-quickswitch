@@ -111,6 +111,10 @@
             "caption": "The status variable is shown as text below the button (e.g. selected product or operating state). If the reachability variable is false, the button is greyed out and locked. Without a label, the name of the device (parent instance of the action variable) is used. Without an icon, the icon of the first command or a play icon is shown. Images must be JPEG or PNG media objects of at most 512 KB."
         },
         {
+            "type": "Label",
+            "caption": "Devices newly added to the list above can be selected in the settings and alerts after applying the changes."
+        },
+        {
             "type": "ExpansionPanel",
             "caption": "Settings (arrow menu)",
             "items": [

@@ -35,7 +35,8 @@ class QuickDevice extends IPSModule
     public function ApplyChanges(): void
     {
         parent::ApplyChanges();
-        $this->SetVisualizationType(1);
+        // HTML-SDK mit Vollbild (seit 9.1): Das Pfeil-Menü mit vielen Einstellungen ist in kleinen Kacheln sonst sehr eng.
+        $this->SetVisualizationType(INSTANCE_VISUALIZATION_TYPE_HTML_FULLSCREEN);
 
         // Verknüpfte Variablen und Medien erst prüfen, wenn der Kernel bereit ist; sonst übernimmt das IPS_KERNELSTARTED.
         if (IPS_GetKernelRunlevel() !== KR_READY) {
@@ -93,6 +94,54 @@ class QuickDevice extends IPSModule
         }
 
         return str_replace('__QUICKDEVICE_INITIAL_STATE__', $initialState, $template);
+    }
+
+    // Formular aus form.json; in den Listen Einstellungen und Meldungen ist das Gerät eine Auswahl der eingetragenen Geräte.
+    public function GetConfigurationForm(): string
+    {
+        $form = json_decode((string) @file_get_contents(__DIR__ . '/form.json'), true);
+        if (!is_array($form)) {
+            $this->SendDebug('Form', 'form.json konnte nicht gelesen werden', 0);
+            return '{}';
+        }
+
+        $options = [];
+        foreach ($this->readDevices() ?? [] as $device) {
+            $id = $device['actionVariableId'];
+            if ($id <= 0 || isset($options[$id])) {
+                continue;
+            }
+            $label = $device['label'] !== '' ? $device['label'] : $this->defaultLabel($id);
+            $name = IPS_VariableExists($id) ? IPS_GetName($id) : $this->Translate('missing');
+            $options[$id] = ['caption' => sprintf('%s (%s, #%d)', $label, $name, $id), 'value' => $id];
+        }
+        // Bereits gespeicherte Zuordnungen zu nicht (mehr) eingetragenen Geräten sichtbar halten statt sie zu verstecken.
+        foreach (array_merge($this->readSettings() ?? [], $this->readAlerts() ?? []) as $item) {
+            $id = $item['deviceVariableId'];
+            if (!isset($options[$id])) {
+                $options[$id] = ['caption' => sprintf($this->Translate('Not in the device list (#%d)'), $id), 'value' => $id];
+            }
+        }
+        $first = array_key_first($options);
+
+        foreach ($form['elements'] as &$element) {
+            foreach ($element['items'] ?? [] as $index => $item) {
+                if (($item['type'] ?? '') !== 'List' || !in_array($item['name'] ?? '', ['Settings', 'Alerts'], true)) {
+                    continue;
+                }
+                foreach ($item['columns'] as &$column) {
+                    if ($column['name'] === 'deviceVariable') {
+                        $column['add'] = $first ?? 0;
+                        $column['edit'] = ['type' => 'Select', 'options' => array_values($options)];
+                    }
+                }
+                unset($column);
+                $element['items'][$index] = $item;
+            }
+        }
+        unset($element);
+
+        return (string) json_encode($form);
     }
 
     public function RequestAction($Ident, $Value): void
@@ -273,7 +322,8 @@ class QuickDevice extends IPSModule
     private function registerObjectMessages(array $devices, array $settings, array $alerts): void
     {
         $wanted = [];
-        $watch = static function (int $variableId, array $messages) use (&$wanted): void {
+        $watch = static function (int $variableId, array $messages) use (&$wanted): void
+        {
             if ($variableId > 0 && IPS_VariableExists($variableId)) {
                 foreach ($messages as $message) {
                     $wanted[$variableId][$message] = true;
