@@ -56,25 +56,6 @@ class QuickDeviceTest extends TestCase
         $this->assertSame(INSTANCE_VISUALIZATION_TYPE_HTML_FULLSCREEN, IPS_GetInstance($this->instanceID($module))['InstanceVisualizationType']);
     }
 
-    public function testTileKnowsInstanceAndReturnCategory(): void
-    {
-        $module = $this->createQuickDevice([]);
-        $id = $this->instanceID($module);
-        $state = $this->call($module, 'buildFullState');
-        $this->assertSame($id, $state['instance']);
-        // Ohne Einstellung kein Rücksprung, auch nicht bei einem nicht dokumentierten Wert für „Kein(e)“
-        $this->assertSame(0, $state['category']);
-        IPS_SetProperty($id, 'ReturnCategory', 1);
-        IPS_ApplyChanges($id);
-        $this->assertSame(0, $this->call($module, 'buildFullState')['category']);
-
-        $category = IPS_CreateCategory();
-        IPS_SetProperty($id, 'ReturnCategory', $category);
-        IPS_ApplyChanges($id);
-
-        $this->assertSame($category, $this->call($module, 'buildFullState')['category']);
-    }
-
     public function testIntegerButtonWithSingleOptionIsValid(): void
     {
         $make = $this->createMake();

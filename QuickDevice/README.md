@@ -17,7 +17,7 @@ Kachel für die Kachel-Visualisierung von IP-Symcon für Geräte, die per Befehl
 - Beliebig viele Geräte in einer Kachel, je Gerät ein Button mit Icon oder eigenem Bild.
 - **Antippen:** Bietet das Gerät genau einen Befehl (z. B. „Make“), wird er gesendet. Bei mehreren Befehlen (z. B. Start, Pause, Zur Station) öffnet Antippen ein Menü mit allen Befehlen.
 - **Rückfrage:** Pro Gerät einstellbar, ob ein Befehl erst nach Bestätigung gesendet wird.
-- **Einstellungen (Pfeil-Menü):** Variablen wie Produkt, Stärke, Temperatur oder Wassermenge werden im Menü bedient. Das Menü enthält unten auch die Befehle des Geräts. So lassen sich erst die Einstellungen wählen und dann direkt starten.
+- **Einstellungen (Pfeil-Menü):** Variablen wie Produkt, Stärke, Temperatur oder Wassermenge werden im Menü bedient. In kleinen Kacheln zeigt das Menü eine Übersicht; jede Einstellung öffnet sich per Antippen auf einer eigenen Seite. Das Menü enthält unten auch die Befehle des Geräts. So lassen sich erst die Einstellungen wählen und dann direkt starten.
 - **Meldungen:** Boolean-Variablen wie „Wasser auffüllen“ oder „Schale leeren“. Ist eine Meldung aktiv, wird der Button rot hinterlegt und die Meldung unter dem Button angezeigt (bei mehreren mit „+N“). Alle aktiven Meldungen stehen im Menü.
 - **Statustext:** Optional eine beliebige Variable, deren formatierter Wert unter dem Button steht (z. B. gewähltes Produkt oder Betriebszustand).
 - **Erreichbarkeit:** Optional eine Boolean-Variable. Ist sie false, wird der Button grau dargestellt und gesperrt.
@@ -59,7 +59,6 @@ __Konfigurationsseite__:
 | Einstellungen | Je Zeile Gerät (Auswahl der eingetragenen Geräte; neue Geräte erst nach „Änderungen übernehmen“), Einstellungsvariable mit Aktion und optionale Beschriftung |
 | Meldungen | Je Zeile Gerät, Boolean-Meldungsvariable, optionale Beschriftung und „Meldung bei false“ |
 | Statustext bzw. Meldung | Zeigt die zweite Zeile unter dem Button |
-| Ersatz-Kategorie für den Rücksprung | Optional; nur nötig, wenn der Rücksprung über die Browser-Historie nicht möglich ist (siehe Visualisierung) |
 
 __Befehle der Aktionsvariable__ (in dieser Reihenfolge):
 
@@ -80,7 +79,7 @@ Das Modul legt keine Statusvariablen und keine Profile an. Status-, Erreichbarke
 
 ### 6. Visualisierung
 
-Die Instanz wird in der Kachel-Visualisierung als eigene Kachel (HTML-SDK) dargestellt. Farben, Schrift und hell/dunkel richten sich nach dem gewählten Design der Visualisierung. Normalzustand ist grau, aktive Meldungen sind rot. Die Kachel unterstützt das Vollbild der Kachel-Visualisierung (Visualisierungstyp „HTML-SDK mit Vollbild“, seit 9.1); dort steht dem Pfeil-Menü mit den Einstellungen der ganze Bildschirm zur Verfügung. In kleinen Kacheln öffnet der Pfeil die Kachel zusätzlich maximiert (`openObject`, ab Symcon 8.2; die Instanz muss von der Startkategorie der Visualisierung aus erreichbar sein) und zeigt das Menü dort an. Nach dem Schließen des Menüs bzw. dem Senden eines Befehls kehrt die Kachel über die Browser-Historie zur vorherigen Ansicht zurück, in jeder Visualisierung. Das geschieht nur, wenn das Maximieren dort einen Eintrag angelegt hat; sonst springt die Visualisierung zur optionalen Ersatz-Kategorie, ohne diese bleibt die maximierte Ansicht offen.
+Die Instanz wird in der Kachel-Visualisierung als eigene Kachel (HTML-SDK) dargestellt. Farben, Schrift und hell/dunkel richten sich nach dem gewählten Design der Visualisierung. Normalzustand ist grau, aktive Meldungen sind rot. In kleinen Kacheln zeigt das Pfeil-Menü eine Übersicht der Einstellungen mit ihren aktuellen Werten; Antippen einer Einstellung öffnet ihre Auswahl auf einer eigenen Seite über die ganze Kachel (Zurück führt zur Übersicht). In großen Kacheln stehen alle Einstellungen mit ihren Bedienelementen untereinander. Die Kachel lässt sich außerdem wie gewohnt maximieren (Visualisierungstyp „HTML-SDK mit Vollbild“, seit 9.1).
 
 ### 7. PHP-Befehlsreferenz
 

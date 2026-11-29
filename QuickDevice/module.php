@@ -28,7 +28,6 @@ class QuickDevice extends IPSModule
         $this->RegisterPropertyString('Settings', '[]');
         $this->RegisterPropertyString('Alerts', '[]');
         $this->RegisterPropertyBoolean('ShowStatus', true);
-        $this->RegisterPropertyInteger('ReturnCategory', 0);
 
         $this->RegisterMessage(0, IPS_KERNELSTARTED);
     }
@@ -36,7 +35,7 @@ class QuickDevice extends IPSModule
     public function ApplyChanges(): void
     {
         parent::ApplyChanges();
-        // HTML-SDK mit Vollbild (seit 9.1): Das Pfeil-Menü mit vielen Einstellungen ist in kleinen Kacheln sonst sehr eng.
+        // HTML-SDK mit Vollbild (seit 9.1): Die Kachel lässt sich maximieren; das Menü zeigt dann alle Einstellungen.
         $this->SetVisualizationType(INSTANCE_VISUALIZATION_TYPE_HTML_FULLSCREEN);
 
         // Verknüpfte Variablen und Medien erst prüfen, wenn der Kernel bereit ist; sonst übernimmt das IPS_KERNELSTARTED.
@@ -154,11 +153,6 @@ class QuickDevice extends IPSModule
 
             case 'Setting':
                 $this->setSetting((string) $Value);
-                break;
-
-            case 'Diagnose':
-                // VORÜBERGEHEND: Diagnose des Rücksprungs aus der maximierten Kachel; nur Debug-Ausgabe.
-                $this->SendDebug('Diagnose', substr((string) $Value, 0, 1000), 0);
                 break;
 
             default:
@@ -663,22 +657,9 @@ class QuickDevice extends IPSModule
 
         return [
             'type'       => 'full',
-            // Für openObject(): Die Kachel öffnet sich damit selbst maximiert, wenn das Menü in ihr zu eng wäre.
-            'instance'   => $this->InstanceID,
-            // Rücksprung nach dem Schließen des Menüs in der maximierten Kachel (openObject mit Kategorie)
-            'category'   => $this->returnCategory(),
             'showStatus' => $this->ReadPropertyBoolean('ShowStatus'),
             'entries'    => $tiles
         ];
-    }
-
-    // Kategorie der Visualisierung, in der die Kachel steht; 0 = kein Rücksprung. Die Kategorie der Instanz selbst ist
-    // in der Visualisierung oft nicht erreichbar (Kachel über Link), daher wird sie nicht automatisch ermittelt. Welcher
-    // Wert bei „Kein(e)“ gespeichert wird, ist nicht dokumentiert; nur vorhandene Kategorien zählen.
-    private function returnCategory(): int
-    {
-        $id = $this->ReadPropertyInteger('ReturnCategory');
-        return $id > 0 && IPS_CategoryExists($id) ? $id : 0;
     }
 
     private function buildStates(): array

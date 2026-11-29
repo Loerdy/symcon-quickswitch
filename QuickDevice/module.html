@@ -287,6 +287,74 @@
         display: none;
     }
 
+    /* Übersicht der Einstellungen in kleinen Kacheln */
+    .overlay[data-mode="summary"] .overlay-body {
+        gap: 0.4em;
+    }
+
+    .summary {
+        display: flex;
+        align-items: center;
+        gap: 0.6em;
+        width: 100%;
+        min-height: 2.6em;
+        padding: 0.35em 0.5em 0.35em 0.8em;
+        border: 0;
+        border-radius: 0.6em;
+        background: color-mix(in srgb, var(--content-color, CanvasText) 8%, transparent);
+        color: inherit;
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    .summary:hover {
+        background: color-mix(in srgb, var(--content-color, CanvasText) 14%, transparent);
+    }
+
+    .summary:focus-visible {
+        outline: 2px solid var(--accent-color, currentColor);
+        outline-offset: -2px;
+    }
+
+    .summary:disabled {
+        cursor: default;
+        opacity: 0.4;
+    }
+
+    .summary .extra-label {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    .summary .extra-value {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        flex: 0 1 auto;
+        min-width: 0;
+    }
+
+    .summary .extra-swatch {
+        margin-left: 0;
+    }
+
+    /* Pfeil nach rechts: gleiches SVG wie der Menüpfeil, gedreht */
+    .summary-chevron {
+        flex: 0 0 auto;
+        width: 1.1em;
+        height: 1.1em;
+        opacity: 0.6;
+        transform: rotate(-90deg);
+    }
+
+    /* Seite einer Einstellung: größere Buttons für die Bedienung per Touch */
+    .overlay[data-mode="setting"] .extra .action {
+        min-height: 2.6em;
+        padding: 0.4em 1em;
+    }
+
     .alert-line {
         color: #E5484D;
     }
@@ -642,7 +710,7 @@
         if (entry.confirm === true) {
             showConfirmation(entry, command);
         } else {
-            dismissOverlay();
+            closeOverlay();
             sendCommand(entry, command);
         }
     }
@@ -653,207 +721,20 @@
         if (commands.length === 1) {
             runCommand(entry, commands[0]);
         } else if (commands.length > 1) {
-            openMenu(entry);
+            showMenu(entry);
         }
     }
-
-    // --------- Menü in der maximierten Kachel ---------
-
-    // Ab dieser Größe hat das Menü in der Kachel selbst genug Platz.
-    const ROOMY_WIDTH = 480;
-    const ROOMY_HEIGHT = 400;
-    // So lange gilt der Hinweis an die maximierte Kachel, das Menü zu öffnen.
-    const HANDOFF_TIMEOUT = 10000;
-
-    function handoffKey() {
-        return "quickdevice-menu-" + Number(state.instance);
-    }
-
-    function readHandoff() {
-        try {
-            const data = JSON.parse(window.localStorage.getItem(handoffKey()) || "null");
-            return data && typeof data === "object" ? data : null;
-        } catch (error) {
-            return null;
-        }
-    }
-
-    function writeHandoff(data) {
-        try {
-            if (data === null) {
-                window.localStorage.removeItem(handoffKey());
-            } else {
-                window.localStorage.setItem(handoffKey(), JSON.stringify(data));
-            }
-            return true;
-        } catch (error) {
-            return false;
-        }
-    }
-
-    // Pfeil bzw. Antippen bei mehreren Befehlen: Das Menü öffnet sich immer in dieser Kachel. Ist sie klein, wird sie
-    // zusätzlich per openObject() maximiert. Erhält die maximierte Kachel ein eigenes Dokument, öffnet sie das Menü
-    // anhand des Hinweises im localStorage und quittiert ihn; diese Kachel schließt ihr Menü dann wieder.
-    function openMenu(entry) {
-        showMenu(entry);
-        const instance = Number(state.instance);
-        const roomy = grid.clientWidth >= ROOMY_WIDTH && grid.clientHeight >= ROOMY_HEIGHT;
-        if (roomy || !Number.isInteger(instance) || instance <= 0 || typeof openObject !== "function") {
-            return;
-        }
-        const token = String(Date.now()) + "-" + Math.random().toString(36).slice(2);
-        const history = currentHistoryLength();
-        if (writeHandoff({ device: entry.id, time: Date.now(), token, taken: false, history })) {
-            handoffToken = token;
-        }
-        try {
-            diagnose("vor openObject");
-            openObject(instance);
-            maximizedByMenu = true;
-            historyBefore = history;
-            diagnose("nach openObject");
-            window.setTimeout(() => diagnose("500 ms nach openObject"), 500);
-            window.setTimeout(() => diagnose("2 s nach openObject"), 2000);
-        } catch (error) {
-            handoffToken = null;
-            writeHandoff(null);
-        }
-    }
-
-    let handoffToken = null;
-
-    // VORÜBERGEHEND: Diagnose des Rücksprungs aus der maximierten Kachel. Meldet nur Zahlen und Ja/Nein-Werte an die
-    // Debug-Ausgabe der Instanz, keine Adressen oder Inhalte.
-    const DIAGNOSE_ID = Math.random().toString(36).slice(2, 7);
-    function diagnose(step, extra) {
-        let parentAccess = false;
-        try {
-            parentAccess = window.parent !== window && window.parent.document !== null;
-        } catch (error) {
-            parentAccess = false;
-        }
-        let protocol = "";
-        try {
-            protocol = window.location.protocol;
-        } catch (error) {
-            protocol = "?";
-        }
-        const info = Object.assign({
-            step,
-            doc: DIAGNOSE_ID,
-            history: currentHistoryLength(),
-            framed: window.top !== window,
-            parentAccess,
-            protocol,
-            hash: (() => { try { return window.location.hash !== ""; } catch (error) { return null; } })(),
-            size: grid.clientWidth + "x" + grid.clientHeight,
-            menu: !overlay.hidden,
-            maximizedByMenu,
-            historyBefore
-        }, extra || {});
-        try {
-            requestAction("Diagnose", JSON.stringify(info));
-        } catch (error) {
-            // Diagnose darf die Kachel nicht stören.
-        }
-    }
-    // Menü wurde in einer von der Kachel selbst maximierten Ansicht geöffnet.
-    let maximizedByMenu = false;
-    // Länge der Browser-Historie vor dem Maximieren
-    let historyBefore = null;
-
-    function currentHistoryLength() {
-        try {
-            return window.history.length;
-        } catch (error) {
-            return null;
-        }
-    }
-
-    // Escape an die umgebende Seite der Visualisierung (nur bei gleichem Ursprung erreichbar). Nicht dokumentiert:
-    // Versuch, die maximierte Ansicht wie mit der Tastatur zu schließen; ohne Wirkung passiert nichts.
-    function sendEscapeToParent() {
-        try {
-            if (window.parent === window) {
-                return false;
-            }
-            const options = { key: "Escape", code: "Escape", keyCode: 27, which: 27, bubbles: true, cancelable: true };
-            const doc = window.parent.document;
-            const target = doc.activeElement && doc.activeElement !== doc.body ? doc.activeElement : doc.body || doc;
-            target.dispatchEvent(new window.parent.KeyboardEvent("keydown", options));
-            target.dispatchEvent(new window.parent.KeyboardEvent("keyup", options));
-            return true;
-        } catch (error) {
-            return false;
-        }
-    }
-
-    function jumpToFallbackCategory() {
-        const category = Number(state.category);
-        if (typeof openObject === "function" && Number.isInteger(category) && category > 0) {
-            try {
-                openObject(category);
-            } catch (error) {
-                // Ohne Rücksprung bleibt die maximierte Ansicht offen.
-            }
-        }
-    }
-
-    // Zurück zur Ansicht vor dem Maximieren: über die Browser-Historie, wenn das Maximieren dort einen Eintrag angelegt
-    // hat (sonst würde history.back() die Visualisierung verlassen); sonst per Escape an die Visualisierung. Ist die
-    // maximierte Kachel danach noch sichtbar, zur optionalen Ersatz-Kategorie.
-    function returnFromMaximized(before) {
-        const now = currentHistoryLength();
-        if (typeof before === "number" && typeof now === "number" && now > before) {
-            try {
-                window.history.back();
-                return;
-            } catch (error) {
-                // weiter mit Escape
-            }
-        }
-        const sent = sendEscapeToParent();
-        diagnose("Escape gesendet", { sent });
-        window.setTimeout(() => {
-            const visible = document.visibilityState !== "hidden" && grid.clientWidth > 0 && grid.clientHeight > 0;
-            diagnose("500 ms nach Escape", { visible });
-            if (visible) {
-                jumpToFallbackCategory();
-            }
-        }, 500);
-    }
-
-    // Neu geöffnete (maximierte) Kachel: Menü des angeforderten Geräts öffnen.
-    function takeHandoff() {
-        const data = readHandoff();
-        if (!data || data.taken === true || typeof data.time !== "number" || Date.now() - data.time > HANDOFF_TIMEOUT) {
-            return;
-        }
-        const item = (cellsById.get(data.device) || [])[0];
-        if (!item) {
-            return;
-        }
-        writeHandoff(Object.assign({}, data, { taken: true }));
-        showMenu(item.entry);
-        maximizedByMenu = true;
-        historyBefore = typeof data.history === "number" ? data.history : null;
-        diagnose("Menü in neuem Dokument übernommen", { handoffHistory: data.history });
-    }
-
-    window.addEventListener("storage", (event) => {
-        if (handoffToken === null || event.key !== handoffKey()) {
-            return;
-        }
-        const data = readHandoff();
-        if (data && data.token === handoffToken && data.taken === true) {
-            diagnose("Übernahme durch anderes Dokument gemeldet");
-            handoffToken = null;
-            writeHandoff(null);
-            closeOverlay();
-        }
-    });
 
     // --------- Menü und Rückfrage ---------
+
+    // Ab dieser Größe zeigt das Menü alle Einstellungen mit ihren Bedienelementen untereinander; in kleineren Kacheln
+    // eine Übersicht der Einstellungen, deren Auswahl jeweils als eigene Seite über die ganze Kachel geöffnet wird.
+    const ROOMY_WIDTH = 480;
+    const ROOMY_HEIGHT = 400;
+
+    function isRoomy() {
+        return grid.clientWidth >= ROOMY_WIDTH && grid.clientHeight >= ROOMY_HEIGHT;
+    }
 
     function pillButton(caption, icon, color) {
         const button = document.createElement("button");
@@ -882,10 +763,10 @@
         return button;
     }
 
-    function closeButton(caption) {
+    function closeButton(caption, onClick) {
         const button = pillButton(caption, "", "");
         button.classList.add("close");
-        button.addEventListener("click", dismissOverlay);
+        button.addEventListener("click", onClick || closeOverlay);
         return button;
     }
 
@@ -895,31 +776,14 @@
         overlay.dataset.mode = mode;
         overlayTitle.textContent = String(entry.label || "");
         overlayBody.replaceChildren(...bodyNodes);
+        overlayBody.scrollTop = 0;
         overlayActions.replaceChildren(...buttons);
         overlay.setAttribute("aria-label", String(entry.label || ""));
         overlay.hidden = false;
         grid.dataset.dimmed = "true";
     }
 
-    // Vom Nutzer geschlossen (Schließen, Abbrechen, daneben tippen, Escape, Befehl gesendet): Hat die Kachel sich für
-    // das Menü selbst maximiert, kehrt sie zur normalen Ansicht zurück.
-    function dismissOverlay() {
-        const returnToTile = maximizedByMenu;
-        const before = historyBefore;
-        diagnose("Menü geschlossen", { returnToTile, category: Number(state.category) });
-        closeOverlay();
-        if (returnToTile) {
-            returnFromMaximized(before);
-        }
-    }
-
     function closeOverlay() {
-        maximizedByMenu = false;
-        historyBefore = null;
-        if (handoffToken !== null) {
-            handoffToken = null;
-            writeHandoff(null);
-        }
         overlay.hidden = true;
         overlayEntryId = null;
         refreshOverlay = null;
@@ -929,34 +793,87 @@
         delete grid.dataset.dimmed;
     }
 
-    // Menü: aktive Meldungen, Einstellungen, darunter die Befehle des Geräts.
+    // Aktive Meldungen bzw. „nicht verfügbar“ oben im Menü
+    function alertLines(entry) {
+        const lines = alertsOf(entry).map((text) => {
+            const line = document.createElement("div");
+            line.className = "alert-line";
+            line.textContent = text;
+            return line;
+        });
+        if (entry.available !== true) {
+            const line = document.createElement("div");
+            line.className = "alert-line";
+            line.textContent = entry.reachable === false ? translate("Not reachable") : translate("Not available");
+            lines.unshift(line);
+        }
+        return lines;
+    }
+
+    // Zeile der Übersicht: Beschriftung, aktueller Wert und Pfeil; Antippen öffnet die Seite der Einstellung.
+    function summaryRow(entry, extra) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "summary";
+        const label = document.createElement("span");
+        label.className = "extra-label";
+        label.textContent = String(extra.label || "");
+        const value = document.createElement("span");
+        value.className = "extra-value";
+        const chevron = chevronElement();
+        chevron.classList.add("summary-chevron");
+        button.append(label, value, chevron);
+        button.addEventListener("click", () => showSetting(entry, extra));
+        const update = () => {
+            const available = extra.available === true && extra.control && typeof extra.control === "object";
+            button.disabled = !available;
+            if (extra.control && extra.control.type === "color" && validHex(extra.text)) {
+                value.textContent = "";
+                const swatch = document.createElement("span");
+                swatch.className = "extra-swatch";
+                swatch.style.background = extra.text;
+                value.append(swatch);
+            } else {
+                value.textContent = available ? String(extra.text || "") : translate("Not available");
+            }
+        };
+        update();
+        extraRows.set(extra.id, (extraRows.get(extra.id) || []).concat([update]));
+        return button;
+    }
+
+    // Menü: aktive Meldungen, Einstellungen (große Kachel: alle Bedienelemente, kleine Kachel: Übersicht), darunter die
+    // Befehle des Geräts.
     function showMenu(entry) {
         const alertBox = document.createElement("div");
-        const rows = settingsOf(entry).map(extraRow);
+        const settings = settingsOf(entry);
+        const compact = settings.length > 0 && !isRoomy();
+        const rows = compact ? settings.map((extra) => summaryRow(entry, extra)) : settings.map(extraRow);
         const commands = commandsOf(entry).map((command) => commandButton(entry, command, () => runCommand(entry, command)));
         const close = closeButton(translate("Close"));
-        openOverlay(entry, "menu", [alertBox, ...rows], [...commands, close]);
+        openOverlay(entry, compact ? "summary" : "menu", [alertBox, ...rows], [...commands, close]);
         refreshOverlay = () => {
-            const alerts = alertsOf(entry);
-            const lines = alerts.map((text) => {
-                const line = document.createElement("div");
-                line.className = "alert-line";
-                line.textContent = text;
-                return line;
-            });
-            if (entry.available !== true) {
-                const line = document.createElement("div");
-                line.className = "alert-line";
-                line.textContent = entry.reachable === false ? translate("Not reachable") : translate("Not available");
-                lines.unshift(line);
-            }
+            const lines = alertLines(entry);
             alertBox.replaceChildren(...lines);
             alertBox.hidden = lines.length === 0;
             commands.forEach((button) => (button.disabled = entry.available !== true));
         };
         refreshOverlay();
         // Fokus nicht ins Textfeld setzen, sonst öffnet sich auf Tablets sofort die Tastatur.
-        const first = overlayBody.querySelector("button:not(.color-dot), input[type='range']") || commands.find((button) => !button.disabled) || close;
+        const first = overlayBody.querySelector("button:not(.color-dot):not(:disabled), input[type='range']") || commands.find((button) => !button.disabled) || close;
+        first.focus({ preventScroll: true });
+    }
+
+    // Seite einer Einstellung über die ganze Kachel; Zurück führt zur Übersicht.
+    function showSetting(entry, extra) {
+        const row = extraRow(extra);
+        const commands = commandsOf(entry).map((command) => commandButton(entry, command, () => runCommand(entry, command)));
+        const back = closeButton(translate("Back"), () => showMenu(entry));
+        openOverlay(entry, "setting", [row], [...commands, back]);
+        // extraRow() hat sich vor openOverlay() registriert; Registrierung nach dem Zurücksetzen wiederholen.
+        extraRows.set(extra.id, [row.updateRow]);
+        refreshOverlay = () => commands.forEach((button) => (button.disabled = entry.available !== true));
+        const first = overlayBody.querySelector("button:not(.color-dot), input[type='range']") || back;
         first.focus({ preventScroll: true });
     }
 
@@ -964,7 +881,7 @@
         const question = document.createElement("div");
         question.textContent = String(command.caption) + "?";
         const confirm = commandButton(entry, command, () => {
-            dismissOverlay();
+            closeOverlay();
             sendCommand(entry, command);
         });
         openOverlay(entry, "confirm", [question], [confirm, closeButton(translate("Cancel"))]);
@@ -974,13 +891,13 @@
 
     overlay.addEventListener("click", (event) => {
         if (event.target === overlay) {
-            dismissOverlay();
+            closeOverlay();
         }
     });
 
     document.addEventListener("keydown", (event) => {
         if (event.key === "Escape" && !overlay.hidden) {
-            dismissOverlay();
+            closeOverlay();
         }
     });
 
@@ -1209,6 +1126,7 @@
         };
         update();
         extraRows.set(extra.id, (extraRows.get(extra.id) || []).concat([update]));
+        row.updateRow = update;
         return row;
     }
 
@@ -1331,7 +1249,7 @@
                 more.setAttribute("aria-label", translate("More settings"));
                 more.setAttribute("aria-haspopup", "dialog");
                 more.append(chevronElement());
-                more.addEventListener("click", () => openMenu(item.entry));
+                more.addEventListener("click", () => showMenu(item.entry));
                 cell.append(more);
             }
 
@@ -1399,6 +1317,4 @@
 
     new ResizeObserver(layoutGrid).observe(grid);
     handleMessage(__QUICKDEVICE_INITIAL_STATE__);
-    diagnose("Kachel geladen", { handoffPending: readHandoff() !== null, openObject: typeof openObject });
-    takeHandoff();
 </script>
