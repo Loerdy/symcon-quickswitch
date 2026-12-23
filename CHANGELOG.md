@@ -6,6 +6,8 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.1.0/),
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-23
+
 ### Hinzugefügt
 
 - Modul **QuickDevice**: Kachel für Geräte, die per Befehl gestartet werden (z. B. Kaffeevollautomat, Rasenmäher, Staubsauger). Befehle aus der Aufzählung der Aktionsvariable, einem eingetragenen Wert oder true bei Boolean; auch Integer- und String-Taster wie die Buttons aus Home Assistant.
