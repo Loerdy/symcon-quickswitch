@@ -3,10 +3,12 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../libs/QuickSwitchPresentation.php';
+require_once __DIR__ . '/../libs/QuickSwitchReferences.php';
 
 class QuickWindow extends IPSModule
 {
     use QuickSwitchPresentation;
+    use QuickSwitchReferences;
 
     // Eigene Icons je Zustand; leer = Standard-Icon des Typs (Fenster bzw. Tür)
     private const ICON_COLUMNS = ['closed' => 'iconClosed', 'open' => 'iconOpen', 'tilted' => 'iconTilted'];
@@ -258,7 +260,7 @@ class QuickWindow extends IPSModule
         return IS_ACTIVE;
     }
 
-    // Meldet nur die Nachrichten der aktuell verknüpften Variablen an und alle übrigen ab.
+    // Meldet nur die Nachrichten und Referenzen der aktuell verknüpften Variablen an und alle übrigen ab.
     private function registerObjectMessages(array $openings, array $handles): void
     {
         $wanted = [];
@@ -295,6 +297,7 @@ class QuickWindow extends IPSModule
                 $this->RegisterMessage($senderId, $message);
             }
         }
+        $this->updateReferences(array_keys($wanted));
     }
 
     /**

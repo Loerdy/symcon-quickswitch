@@ -136,6 +136,7 @@ class QuickDeviceTest extends TestCase
 
         $messages = $this->call($module, 'GetMessageList');
         $this->assertSame([VM_DELETE], array_values($messages[$make]));
+        $this->assertEqualsCanonicalizing([$make, $status, $reachable, $product, $water], $this->call($module, 'GetReferenceList'));
         foreach ([$status, $reachable, $product, $water] as $id) {
             $this->assertEqualsCanonicalizing([VM_UPDATE, VM_DELETE], $messages[$id]);
         }
@@ -146,6 +147,7 @@ class QuickDeviceTest extends TestCase
         IPS_ApplyChanges($this->instanceID($module));
 
         $this->assertSame([0], array_keys($this->call($module, 'GetMessageList')));
+        $this->assertSame([], $this->call($module, 'GetReferenceList'));
     }
 
     // --------- Befehle ---------

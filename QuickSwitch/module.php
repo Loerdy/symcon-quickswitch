@@ -5,12 +5,14 @@ declare(strict_types=1);
 require_once __DIR__ . '/../libs/QuickSwitchMediaImage.php';
 require_once __DIR__ . '/../libs/QuickSwitchPresentation.php';
 require_once __DIR__ . '/../libs/QuickSwitchControls.php';
+require_once __DIR__ . '/../libs/QuickSwitchReferences.php';
 
 class QuickSwitch extends IPSModule
 {
     use QuickSwitchMediaImage;
     use QuickSwitchPresentation;
     use QuickSwitchControls;
+    use QuickSwitchReferences;
 
     private const VARIABLE_MESSAGES = [VM_UPDATE, VM_DELETE];
     private const MEDIA_MESSAGES = [MM_UPDATE, MM_CHANGEFILE, MM_DELETE];
@@ -183,7 +185,7 @@ class QuickSwitch extends IPSModule
         return IS_ACTIVE;
     }
 
-    // Meldet nur die Nachrichten der aktuell verknüpften Variablen und Medien an und alle übrigen ab.
+    // Meldet nur die Nachrichten und Referenzen der aktuell verknüpften Variablen und Medien an und alle übrigen ab.
     private function registerObjectMessages(array $entries, array $extras): void
     {
         $wanted = [];
@@ -224,6 +226,7 @@ class QuickSwitch extends IPSModule
                 $this->RegisterMessage($senderId, $message);
             }
         }
+        $this->updateReferences(array_keys($wanted));
     }
 
     // --------- Schalten ---------

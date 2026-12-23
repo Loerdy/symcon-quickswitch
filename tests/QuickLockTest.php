@@ -53,11 +53,13 @@ class QuickLockTest extends QuickLockTestCase
         $messages = $this->call($module, 'GetMessageList');
         $this->assertEqualsCanonicalizing([VM_UPDATE, VM_DELETE], $messages[$status]);
         $this->assertSame([VM_DELETE], array_values($messages[$action]));
+        $this->assertEqualsCanonicalizing([$status, $action], $this->call($module, 'GetReferenceList'));
 
         IPS_SetProperty($this->instanceID($module), 'Entries', '[]');
         IPS_ApplyChanges($this->instanceID($module));
 
         $this->assertSame([0], array_keys($this->call($module, 'GetMessageList')));
+        $this->assertSame([], $this->call($module, 'GetReferenceList'));
     }
 
     // --------- Befehle aus der Darstellung ---------
@@ -359,6 +361,7 @@ class QuickLockTest extends QuickLockTestCase
         $module = $this->createQuickLock([$this->entry($this->createStatus(1), $this->createAction(self::KNOB_OPTIONS), ['imageUnlatched' => $image])]);
 
         $this->assertEqualsCanonicalizing([MM_UPDATE, MM_CHANGEFILE, MM_DELETE], $this->call($module, 'GetMessageList')[$image]);
+        $this->assertContains($image, $this->call($module, 'GetReferenceList'));
     }
 
     public function testTileContainsEscapedInitialState(): void

@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../libs/QuickSwitchMediaImage.php';
 require_once __DIR__ . '/../libs/QuickSwitchPresentation.php';
+require_once __DIR__ . '/../libs/QuickSwitchReferences.php';
 
 class QuickLock extends IPSModule
 {
     use QuickSwitchMediaImage;
     use QuickSwitchPresentation;
+    use QuickSwitchReferences;
 
     private const MEDIA_MESSAGES = [MM_UPDATE, MM_CHANGEFILE, MM_DELETE];
     // Eigene Bilder je Verriegelungsstatus: Schlüssel in der Kachel => Spalte der Eintragsliste
@@ -189,7 +191,7 @@ class QuickLock extends IPSModule
         return IS_ACTIVE;
     }
 
-    // Meldet nur die Nachrichten der aktuell verknüpften Variablen und Medien an und alle übrigen ab.
+    // Meldet nur die Nachrichten und Referenzen der aktuell verknüpften Variablen und Medien an und alle übrigen ab.
     private function registerObjectMessages(array $entries): void
     {
         $wanted = [];
@@ -225,6 +227,7 @@ class QuickLock extends IPSModule
                 $this->RegisterMessage($senderId, $message);
             }
         }
+        $this->updateReferences(array_keys($wanted));
     }
 
     private function findEntry(int $actionVariableId): ?array

@@ -297,11 +297,13 @@ class ExtrasTest extends QuickSwitchTestCase
         $module = $this->createQuickSwitch([$this->entry($lamp)], false, null, [$this->extraRow($lamp, $channel)]);
 
         $this->assertEqualsCanonicalizing([VM_UPDATE, VM_DELETE], $this->call($module, 'GetMessageList')[$channel]);
+        $this->assertEqualsCanonicalizing([$lamp, $channel], $this->call($module, 'GetReferenceList'));
 
         IPS_SetProperty($this->instanceID($module), 'Extras', '[]');
         IPS_ApplyChanges($this->instanceID($module));
 
         $this->assertArrayNotHasKey($channel, $this->call($module, 'GetMessageList'));
+        $this->assertEqualsCanonicalizing([$lamp], $this->call($module, 'GetReferenceList'));
     }
 
     // Farb-Darstellung wie bei der Lampe (Ausgabe von IPS_GetVariablePresentation)

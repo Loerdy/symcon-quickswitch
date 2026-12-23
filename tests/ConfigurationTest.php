@@ -68,11 +68,13 @@ class ConfigurationTest extends QuickSwitchTestCase
         $this->assertEqualsCanonicalizing([VM_UPDATE, VM_DELETE], $messages[$light]);
         $this->assertEqualsCanonicalizing([MM_UPDATE, MM_CHANGEFILE, MM_DELETE], $messages[$image]);
         $this->assertContains(IPS_KERNELSTARTED, $messages[0]);
+        $this->assertEqualsCanonicalizing([$light, $image], $this->call($module, 'GetReferenceList'));
 
         // Nach Entfernen des Eintrags bleiben nur die Kernel-Nachrichten registriert.
         IPS_SetProperty($this->instanceID($module), 'Entries', '[]');
         IPS_ApplyChanges($this->instanceID($module));
 
         $this->assertSame([0], array_keys($this->call($module, 'GetMessageList')));
+        $this->assertSame([], $this->call($module, 'GetReferenceList'));
     }
 }

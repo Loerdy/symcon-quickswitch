@@ -97,12 +97,14 @@ class QuickWindowTest extends TestCase
             $this->assertEqualsCanonicalizing([VM_UPDATE, VM_DELETE], $messages[$id]);
         }
         $this->assertSame([VM_DELETE], array_values($messages[$lockAction]));
+        $this->assertEqualsCanonicalizing([$contact, $position, $lockStatus, $lockAction], $this->call($module, 'GetReferenceList'));
 
         IPS_SetProperty($this->instanceID($module), 'Openings', '[]');
         IPS_SetProperty($this->instanceID($module), 'Handles', '[]');
         IPS_ApplyChanges($this->instanceID($module));
 
         $this->assertSame([0], array_keys($this->call($module, 'GetMessageList')));
+        $this->assertSame([], $this->call($module, 'GetReferenceList'));
     }
 
     // --------- Gesamtzustand ---------

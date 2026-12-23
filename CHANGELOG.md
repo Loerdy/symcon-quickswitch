@@ -16,6 +16,10 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.1.0/),
 
 - Bedienelemente der Zusatzvariablen von QuickSwitch in den gemeinsamen Trait `libs/QuickSwitchControls.php` verschoben (unverändertes Verhalten), damit QuickDevice sie mitnutzt.
 
+### Behoben
+
+- QuickSwitch, QuickLock, QuickWindow und QuickDevice registrieren ihre verknüpften Variablen und Bilder als Referenzen; „Nach Referenzen suchen“ findet die Instanzen jetzt.
+
 ## [1.0.0] - 2026-11-20
 
 ### Hinzugefügt
